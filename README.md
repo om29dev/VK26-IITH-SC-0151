@@ -11,16 +11,29 @@ The application supports local operation. Map tiles require an internet connecti
 - **Water and electrical hazards:** water depth and voltage readings are evaluated together by the hazard-fusion pipeline.
 - **Structural movement:** the tilt switch (`tilted`) and measured angle (`tilt_angle`) remain independent signals.
 - **Electrical measurements:** voltage, current, power, energy, frequency, and power factor when those sensors are fitted.
+- **Environmental and combustion hazards:** temperature, humidity, combustible smoke/gas, carbon monoxide, air quality, and hydrogen-sulfide readings feed threshold alerts; temperature and combustible-gas readings feed the fire index.
+- **Fire and gas response:** critical fire events use the acknowledged SOS dialog; carbon monoxide raises a critical live hazard and alert, while environmental and other gas thresholds raise warnings.
 - **Telemetry quality:** Kalman smoothing, streaming EWMA/CUSUM statistics, and per-node Isolation Forest anomaly scoring.
 - **Node health and history:** configurable node inventory, sensor connectivity, alerts, telemetry history, reports, and CSV export.
 
 Sensors not fitted to a node are represented as `NOT_CONNECTED`, rather than as zero-valued measurements. The firmware in `firmware/` is included for reference; configure any device credentials securely and never commit them.
+The backend and dashboard accept the expanded sensor fields from serial or MQTT packets. Firmware sketches are unchanged; until a device sends a field, that reading remains `Not Connected`. Gas thresholds assume calibrated readings in ppm and must not be applied directly to raw ADC counts.
 
 ## Dashboard
 
 The React dashboard includes an overview, live map, fleet inventory, node comparison, alert workflow, telemetry history, reports, and settings. The assistant is optional and uses Amazon Bedrock when configured; without it, the application retains its deterministic safety responses.
 
 The dashboard is served locally during development.
+
+## Screenshots
+
+Captured from the isolated browser walkthrough using test-only sensor boards.
+
+| Dashboard | Fire SOS | Fleet |
+| :--- | :--- | :--- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Fire SOS](docs/screenshots/fire-sos.png) | ![Fleet](docs/screenshots/fleet.png) |
+
+Other views: [Site Setup](docs/screenshots/site-setup.png), [Live Map](docs/screenshots/map.png), [3D Inspection](docs/screenshots/inspection-3d.png), [Comparison](docs/screenshots/compare.png), [History](docs/screenshots/history.png), [Reports](docs/screenshots/reports.png), [Alerts](docs/screenshots/alerts.png), [Settings](docs/screenshots/settings.png).
 
 ## Architecture
 

@@ -1,6 +1,6 @@
 # Architecture Reference: NIRIKSHA Infrastructure Safety Network
 
-NIRIKSHA is a locally hosted, distributed electrocution and structural tilt hazard monitoring platform. This document serves as the high-level technical architecture reference, outlining the end-to-end telemetry pipeline: distributed wireless mesh sensor nodes, serial or MQTT ingestion, local algorithmic signal conditioning (Kalman filtering, EWMA/CUSUM & IsolationForest anomaly detection, hazard fusion), asynchronous database persistence, and real-time dashboard rendering.
+NIRIKSHA is a locally hosted, distributed environmental and infrastructure hazard monitoring platform. This document serves as the high-level technical architecture reference, outlining the end-to-end telemetry pipeline: distributed wireless mesh sensor nodes, serial or MQTT ingestion, local algorithmic signal conditioning (Kalman filtering, EWMA/CUSUM & IsolationForest anomaly detection, hazard fusion), asynchronous database persistence, and real-time dashboard rendering.
 
 Any number of nodes is supported. They are grouped into mesh networks, each with one gateway, and laid out by the operator on the full-window Site Setup screen, opened from Settings. A water warning limit set for a node wins over the limit set for all nodes; with neither, 15 cm applies. Devices can be added at any time without renumbering existing ones. A node's radio range is capped at 170 m; the map draws likely hop-by-hop routes to the gateway from the placed positions (not reported by the mesh) and lists nodes with no route.
 
@@ -48,7 +48,7 @@ flowchart TB
         direction LR
         KAL["<b>1D Kalman Filter Bank</b><br/>Tuned Q/R noise rejection"]
         ANOM["<b>Streaming Anomaly Bank</b><br/>EWMA baseline, CUSUM drift"]
-        FUS["<b>Hazard Fusion Engine</b><br/>Electrocution &amp; Tilt Indices"]
+        FUS["<b>Hazard Fusion Engine</b><br/>Electrical, fire/gas, flood &amp; tilt hazards"]
         KAL --> ANOM --> FUS
     end
 
@@ -122,6 +122,12 @@ Each node has a permanent `uid`, stored with readings and alerts, and a `number`
 ### One message format
 
 `app/core/wire.py` builds the message used by the WebSocket, the REST API and the CSV export, and `frontend/src/utils/wire.ts` reads it. Both test suites check against `shared/telemetry.example.json`, so the two cannot drift apart. A sensor a node does not carry has status `NOT_CONNECTED` and value `null`.
+
+### Environmental and multi-hazard telemetry
+
+The shared packet carries temperature, humidity, four gas channels, electrical metering, six-axis IMU readings, and derived pitch, roll, and tilt angle alongside the existing water, voltage, and tilt-switch fields. The tilt switch and IMU angle are independent: an angle breach can raise a structural alert, but never changes the switch reading. Node Setup controls which channels are fitted; absent values remain `NOT_CONNECTED`.
+
+The fire/combustion index combines temperature with the combustible-gas and CO channels. Its critical alert limit is 75%, with a direct temperature emergency at 60°C; 45°C is the temperature warning limit. CO, air-quality, H2S, and humidity warnings use the NIRIKSHA limits (50 ppm, 150 ppm, 15 ppm, and 85%). Gas alarms assume calibrated ppm payloads; raw ADC counts must be calibrated before being sent under those fields. Firmware sketches are unchanged, so dashboard readings appear only when the selected stream supplies them.
 
 ### Streams
 
