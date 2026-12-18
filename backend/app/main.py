@@ -74,13 +74,13 @@ unsaved_alerts = UnsavedAlertGate()
 DUPLICATE_WINDOW_SEC = 1.0
 # An alert waits at most this long for the database before it is broadcast unsaved
 ALERT_STORE_TIMEOUT_SEC = 2.0
-_RAW_KEYS = ("water_depth", "voltage")
+_RAW_KEYS = ("water_depth", "voltage", "temperature", "mq2", "mq7", "mq135", "mq136")
 _recent_messages: Dict[Any, tuple] = {}
 
 
 def _smooth_readings(node_uid: int, packet: Dict[str, Any]):
     """Kalman smoothing for the raw analog and ultrasonic readings."""
-    for key in ("water_depth", "voltage"):
+    for key in _RAW_KEYS:
         packet[key] = kalman_bank.filter_value(node_uid, key, packet.get(key))
 
 
@@ -211,6 +211,7 @@ async def ingest_packet(packet: Dict[str, Any]):
         as_measured = {**packet, **raw}
         hazards = fusion_engine.evaluate_hazards(as_measured, floodcast_service.limit_for(pole_id))
         packet["electrocution_risk_index"] = as_measured.get("electrocution_risk_index")
+        packet["fire_combustion_index"] = as_measured.get("fire_combustion_index")
         packet["status"] = hazard_status(as_measured)
         await announce_hazards(hazards, pole_id, stream)
 

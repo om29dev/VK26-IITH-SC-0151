@@ -1,7 +1,20 @@
 import logging
 from typing import Dict, Any, List, Optional
 
-from app.core.hazards import DEFAULT_FLOOD_WARNING_CM, VOLTAGE_ALARM_V, is_tilted
+from app.core.hazards import (
+    DEFAULT_FLOOD_WARNING_CM,
+    FIRE_COMBUSTION_ALARM_INDEX,
+    FIRE_TEMPERATURE_ALARM_C,
+    HUMIDITY_WARNING_PCT,
+    MQ2_COMBUSTIBLE_ALARM_PPM,
+    MQ135_AIR_QUALITY_ALARM_PPM,
+    MQ136_H2S_ALARM_PPM,
+    MQ7_CO_ALARM_PPM,
+    TEMPERATURE_WARNING_C,
+    TILT_ALARM_DEG,
+    VOLTAGE_ALARM_V,
+    is_tilted,
+)
 
 logger = logging.getLogger("analytics.fusion")
 
@@ -14,6 +27,24 @@ class MultiSensorFusionEngine:
         # Consecutive readings per pole, so a single noisy sample raises nothing
         self._tilt_counters: Dict[int, int] = {}
         self._flood_counters: Dict[int, int] = {}
+
+    @staticmethod
+    def compute_fire_combustion_index(
+        temperature: Optional[float],
+        mq7_co: Optional[float],
+        mq2_combustible: Optional[float],
+    ) -> Optional[float]:
+        """Composite indicator using the NIRIKSHA thermal and combustible-gas limits."""
+        if temperature is None and mq7_co is None and mq2_combustible is None:
+            return None
+        score = 0.0
+        if temperature is not None and temperature > 35.0:
+            score += min(50.0, ((temperature - 35.0) / 25.0) * 50.0)
+        if mq7_co is not None and mq7_co > 20.0:
+            score += min(35.0, ((mq7_co - 20.0) / 30.0) * 35.0)
+        if mq2_combustible is not None and mq2_combustible > MQ2_COMBUSTIBLE_ALARM_PPM:
+            score += min(25.0, ((mq2_combustible - MQ2_COMBUSTIBLE_ALARM_PPM) / 40.0) * 25.0)
+        return min(100.0, round(score, 1))
 
     def compute_electrocution_risk(
         self,
@@ -48,6 +79,12 @@ class MultiSensorFusionEngine:
 
         volt = packet.get("voltage")
         depth = packet.get("water_depth")
+        temperature = packet.get("temperature")
+        humidity = packet.get("humidity")
+        mq2 = packet.get("mq2")
+        mq7 = packet.get("mq7")
+        mq135 = packet.get("mq135")
+        mq136 = packet.get("mq136")
 
         # 1. Electrical safety
         elec_risk = self.compute_electrocution_risk(volt, depth)
@@ -67,22 +104,79 @@ class MultiSensorFusionEngine:
             })
 
         # 2. Structural Tilt Detection (SW-520D / mercury tilt switch)
-        if is_tilted(packet):
+        tilt_angle = packet.get("tilt_angle")
+        angle_tilted = tilt_angle is not None and tilt_angle >= TILT_ALARM_DEG
+        if is_tilted(packet) or angle_tilted:
             self._tilt_counters[pole_id] = self._tilt_counters.get(pole_id, 0) + 1
             if self._tilt_counters[pole_id] >= 2:
+                alert_type = "landslide_tilt" if angle_tilted else "tilt_collapse"
                 alerts_to_raise.append({
                     "pole_id": pole_id,
-                    "alert_type": "tilt_collapse",
+                    "alert_type": alert_type,
                     "severity": "critical",
-                    "title": "Structural Tilt Hazard",
+                    "title": "Structural Tilt Hazard" if not angle_tilted else f"Structural Tilt Hazard ({tilt_angle:.1f}°)",
                     "description": "Sustained pole inclination breach confirmed across consecutive packets.",
-                    "trigger_value": None,
-                    "unit": "",
+                    "trigger_value": float(tilt_angle) if angle_tilted else None,
+                    "unit": "°" if angle_tilted else "",
                 })
         else:
             self._tilt_counters[pole_id] = 0
 
-        # 3. Water level
+        # 3. Fire and atmospheric hazards
+        fire_index = self.compute_fire_combustion_index(temperature, mq7, mq2)
+        packet["fire_combustion_index"] = fire_index
+        if (
+            (fire_index is not None and fire_index >= FIRE_COMBUSTION_ALARM_INDEX)
+            or (temperature is not None and temperature >= FIRE_TEMPERATURE_ALARM_C)
+        ):
+            trigger = temperature if temperature is not None else fire_index
+            unit = "°C" if temperature is not None else "%"
+            alerts_to_raise.append({
+                "pole_id": pole_id,
+                "alert_type": "fire_emergency",
+                "severity": "critical",
+                "title": f"Fire Emergency ({trigger:.1f}{unit} | Index: {fire_index}%)",
+                "description": "Thermal and combustible-gas readings crossed the configured fire emergency limit.",
+                "trigger_value": float(trigger),
+                "unit": unit,
+            })
+        elif temperature is not None and temperature > TEMPERATURE_WARNING_C:
+            alerts_to_raise.append({
+                "pole_id": pole_id,
+                "alert_type": "high_temperature",
+                "severity": "warning",
+                "title": f"High Temperature ({temperature:.1f}°C)",
+                "description": f"Temperature exceeded the {TEMPERATURE_WARNING_C:.0f}°C warning limit.",
+                "trigger_value": float(temperature),
+                "unit": "°C",
+            })
+        if humidity is not None and humidity > HUMIDITY_WARNING_PCT:
+            alerts_to_raise.append({
+                "pole_id": pole_id,
+                "alert_type": "high_humidity",
+                "severity": "warning",
+                "title": f"High Humidity ({humidity:.1f}%)",
+                "description": f"Humidity exceeded the {HUMIDITY_WARNING_PCT:.0f}% warning limit.",
+                "trigger_value": float(humidity),
+                "unit": "%",
+            })
+        for value, limit, alert_type, title, description, severity in (
+            (mq7, MQ7_CO_ALARM_PPM, "gas_mq7", "Carbon Monoxide Hazard", "CO reading exceeded its alarm limit.", "critical"),
+            (mq135, MQ135_AIR_QUALITY_ALARM_PPM, "gas_mq135", "Air Quality Hazard", "Air-quality reading exceeded its warning limit.", "warning"),
+            (mq136, MQ136_H2S_ALARM_PPM, "gas_mq136", "Hydrogen Sulfide Hazard", "H2S reading exceeded its warning limit.", "warning"),
+        ):
+            if value is not None and value > limit:
+                alerts_to_raise.append({
+                    "pole_id": pole_id,
+                    "alert_type": alert_type,
+                    "severity": severity,
+                    "title": f"{title} ({value:.1f} ppm)",
+                    "description": description,
+                    "trigger_value": float(value),
+                    "unit": "ppm",
+                })
+
+        # 4. Water level
         limit = flood_warning_cm if flood_warning_cm is not None else DEFAULT_FLOOD_WARNING_CM
         if depth is not None and depth >= limit:
             self._flood_counters[pole_id] = self._flood_counters.get(pole_id, 0) + 1

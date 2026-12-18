@@ -16,7 +16,10 @@ GATEWAY = "gateway"
 RELAY = "relay"
 ROLES = (GATEWAY, RELAY)
 
-SENSORS = ("water_depth", "voltage", "tilt_switch", "battery")
+SENSORS = (
+    "water_depth", "voltage", "tilt_switch", "battery", "dht11",
+    "mq2", "mq7", "mq135", "mq136", "pzem", "imu",
+)
 GATEWAY_SENSORS: List[str] = []
 RELAY_SENSORS = ["water_depth", "voltage", "tilt_switch", "battery"]
 
