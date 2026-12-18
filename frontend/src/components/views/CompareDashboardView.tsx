@@ -3,7 +3,14 @@ import type { PoleId, TelemetryPacket, TimeRangeOption, PoleState } from '../../
 import { pairByTime } from '../../utils/telemetrySeries';
 import { tiltSwitchText } from '../../utils/tilt';
 import { nodeTitle, useNodes, type NodeInfo, type SensorKind } from '../../state/nodes';
-import { VOLTAGE_ALARM_V } from '../../constants/hazards';
+import {
+  FIRE_COMBUSTION_ALARM_INDEX,
+  FIRE_TEMPERATURE_ALARM_C,
+  MQ2_COMBUSTIBLE_ALARM_PPM,
+  MQ7_CO_ALARM_PPM,
+  TILT_ALARM_DEG,
+  VOLTAGE_ALARM_V
+} from '../../constants/hazards';
 import { CompareChartCard, type ComparePoint } from '../charts/CompareChartCard';
 import { CompareControlsBar } from '../compare/CompareControlsBar';
 import { CompareMatrixTable, type ComparisonCell, type ComparisonMetricRow } from '../compare/CompareMatrixTable';
@@ -24,6 +31,19 @@ type NumericKey =
   | 'rise_rate'
   | 'us_quality'
   | 'voltage'
+  | 'temperature'
+  | 'humidity'
+  | 'current_a'
+  | 'power'
+  | 'energy'
+  | 'frequency'
+  | 'pf'
+  | 'mq2'
+  | 'mq7'
+  | 'mq135'
+  | 'mq136'
+  | 'tilt_angle'
+  | 'fire_combustion_index'
   | 'spikes_rejected'
   | 'battery_pct'
   | 'battery_v'
@@ -37,14 +57,35 @@ interface Metric {
   /** Sensors that provide this reading. None means every node has it. */
   sensors: SensorKind[];
   hazard?: (value: number) => boolean;
+  chart?: boolean;
 }
 
 const METRICS: Metric[] = [
+  { key: 'temperature', label: 'Temperature', unit: '°C', digits: 1, sensors: ['dht11'], hazard: (v) => v >= FIRE_TEMPERATURE_ALARM_C, chart: true },
+  { key: 'humidity', label: 'Humidity', unit: '%', digits: 0, sensors: ['dht11'] },
   { key: 'water_depth', label: 'Water depth', unit: 'cm', digits: 1, sensors: ['water_depth'] },
   { key: 'distance', label: 'Distance', unit: 'cm', digits: 1, sensors: ['water_depth'] },
   { key: 'rise_rate', label: 'Rise rate', unit: 'cm/min', digits: 1, sensors: ['water_depth'] },
   { key: 'us_quality', label: 'Echo confidence', unit: '%', digits: 0, sensors: ['water_depth'] },
   { key: 'voltage', label: 'AC voltage', unit: 'V', digits: 2, sensors: ['voltage'], hazard: (v) => v > VOLTAGE_ALARM_V },
+  { key: 'current_a', label: 'Current', unit: 'A', digits: 2, sensors: ['pzem'] },
+  { key: 'power', label: 'Power', unit: 'W', digits: 1, sensors: ['pzem'] },
+  { key: 'energy', label: 'Energy', unit: 'kWh', digits: 2, sensors: ['pzem'] },
+  { key: 'frequency', label: 'Frequency', unit: 'Hz', digits: 1, sensors: ['pzem'] },
+  { key: 'pf', label: 'Power factor', unit: '', digits: 2, sensors: ['pzem'] },
+  { key: 'mq2', label: 'Combustible gas / smoke', unit: 'ppm', digits: 1, sensors: ['mq2'], hazard: (v) => v > MQ2_COMBUSTIBLE_ALARM_PPM, chart: true },
+  { key: 'mq7', label: 'Carbon monoxide', unit: 'ppm', digits: 1, sensors: ['mq7'], hazard: (v) => v > MQ7_CO_ALARM_PPM },
+  { key: 'mq135', label: 'Air quality', unit: 'ppm', digits: 1, sensors: ['mq135'] },
+  { key: 'mq136', label: 'Hydrogen sulfide', unit: 'ppm', digits: 1, sensors: ['mq136'] },
+  { key: 'tilt_angle', label: 'Tilt angle', unit: '°', digits: 1, sensors: ['imu'], hazard: (v) => v >= TILT_ALARM_DEG, chart: true },
+  {
+    key: 'fire_combustion_index',
+    label: 'Fire / combustion index',
+    unit: '%',
+    digits: 1,
+    sensors: ['dht11', 'mq2', 'mq7'],
+    hazard: (v) => v >= FIRE_COMBUSTION_ALARM_INDEX
+  },
   { key: 'spikes_rejected', label: 'Spikes rejected', unit: '', digits: 0, sensors: [] },
   { key: 'battery_pct', label: 'Battery percent', unit: '%', digits: 0, sensors: ['battery'] },
   { key: 'battery_v', label: 'Battery voltage', unit: 'V', digits: 2, sensors: ['battery'] },
@@ -54,9 +95,11 @@ const METRICS: Metric[] = [
 const carries = (node: NodeInfo | undefined, sensors: SensorKind[]) =>
   sensors.length === 0 || Boolean(node?.sensors.some((s) => sensors.includes(s)));
 
-const cellFor = (metric: Metric, _node: NodeInfo | undefined, pkt: TelemetryPacket | null): ComparisonCell => {
+const cellFor = (metric: Metric, node: NodeInfo | undefined, pkt: TelemetryPacket | null): ComparisonCell => {
+  if (!pkt || !carries(node, metric.sensors)) return { text: 'Not Connected', value: null };
   const raw = pkt?.[metric.key];
-  const value = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+  const value = typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+  if (value === null) return { text: 'Not Connected', value: null };
   return {
     text: `${value.toFixed(metric.digits)}${metric.unit ? ` ${metric.unit}` : ''}`.trim(),
     value,
@@ -137,7 +180,7 @@ export const CompareDashboardView: React.FC<CompareDashboardViewProps> = ({
       <CompareMatrixTable titleA={nodeTitle(nodeA)} titleB={nodeTitle(nodeB)} rows={rows} />
 
       <div className="nk-grid-2">
-        {shown.map((m) => (
+        {shown.filter((m) => m.chart !== false).map((m) => (
           <CompareChartCard key={m.key} title={m.label} unit={m.unit} nameA={nodeTitle(nodeA)} nameB={nodeTitle(nodeB)} data={series(m.key)} />
         ))}
       </div>

@@ -18,7 +18,12 @@ import {
   RefreshCw,
   ExternalLink,
   Maximize,
-  Router
+  Router,
+  Droplets,
+  Flame,
+  Thermometer,
+  Wind,
+  Compass
 } from 'lucide-react';
 import type { PoleId, TelemetryPacket, PoleState } from '../../types/telemetry';
 import type { NodeInfo, SensorKind } from '../../state/nodes';
@@ -27,7 +32,6 @@ import {
   batteryVoltSeverity,
   echoConfidenceSeverity,
   formatUptime,
-  numOrZero,
   riseRateSeverity,
   structureSeverity,
   voltageSeverity,
@@ -36,6 +40,16 @@ import {
 } from '../../utils/severity';
 import { FleetMapThumb } from './FleetMapThumb';
 import { useConnectionCheck } from './useConnectionCheck';
+import {
+  FIRE_TEMPERATURE_ALARM_C,
+  HUMIDITY_WARNING_PCT,
+  MQ2_COMBUSTIBLE_ALARM_PPM,
+  MQ135_AIR_QUALITY_ALARM_PPM,
+  MQ136_H2S_ALARM_PPM,
+  MQ7_CO_ALARM_PPM,
+  TEMPERATURE_WARNING_C,
+  TILT_ALARM_DEG
+} from '../../constants/hazards';
 
 interface FleetNodeCardProps {
   node: NodeInfo;
@@ -116,40 +130,74 @@ export const FleetNodeCard: React.FC<FleetNodeCardProps> = ({
     };
   }, [menuOpen]);
 
-  const depth = numOrZero(packet, 'water_depth');
-  const dist = numOrZero(packet, 'distance');
-  const riseRate = numOrZero(packet, 'rise_rate');
-  const usQual = numOrZero(packet, 'us_quality');
-  const volt = numOrZero(packet, 'voltage');
-  const spikes = numOrZero(packet, 'spikes_rejected');
-  const battPct = numOrZero(packet, 'battery_pct');
-  const battV = numOrZero(packet, 'battery_v');
   const upright = packet?.is_upright;
 
   const fitted = (...kinds: SensorKind[]) => kinds.some((k) => node.sensors.includes(k));
   const sev = (s: MetricSeverity): MetricSeverity => (!online ? 'offline' : s);
+  const sensorValue = (key: keyof TelemetryPacket): number | null => {
+    if (!packet || packet.sensors?.[key as string]?.status === 'NOT_CONNECTED') return null;
+    const value = packet[key];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
+  const sensorText = (key: keyof TelemetryPacket, unit: string, digits = 1): string => {
+    const value = sensorValue(key);
+    return value === null ? 'Not Connected' : `${value.toFixed(digits)}${unit}`;
+  };
 
   const sensorRows: MetricRow[] = hasSensors
     ? [
         ...(fitted('water_depth')
           ? [
-              { key: 'water_depth', label: 'Water depth', icon: <Waves size={17} color="#2563eb" />, text: `${depth.toFixed(1)} cm`, severity: sev(waterDepthSeverity(depth)) },
-              { key: 'distance', label: 'Distance', icon: <Ruler size={17} color="#0284c7" />, text: `${dist.toFixed(1)} cm`, severity: sev('normal') },
-              { key: 'rise_rate', label: 'Rise rate', icon: <TrendingUp size={17} color="#2563eb" />, text: `${riseRate.toFixed(1)} cm/min`, severity: sev(riseRateSeverity(riseRate)) },
-              { key: 'us_quality', label: 'Echo confidence', icon: <Signal size={17} color="#0d9488" />, text: `${Math.round(usQual)}%`, severity: sev(echoConfidenceSeverity(usQual)) }
+              { key: 'water_depth', label: 'Water depth', icon: <Waves size={17} color="#2563eb" />, text: sensorText('water_depth', ' cm'), severity: sev(sensorValue('water_depth') === null ? 'normal' : waterDepthSeverity(sensorValue('water_depth') ?? 0)) },
+              { key: 'distance', label: 'Distance', icon: <Ruler size={17} color="#0284c7" />, text: sensorText('distance', ' cm'), severity: sev('normal') },
+              { key: 'rise_rate', label: 'Rise rate', icon: <TrendingUp size={17} color="#2563eb" />, text: sensorText('rise_rate', ' cm/min'), severity: sev(sensorValue('rise_rate') === null ? 'normal' : riseRateSeverity(sensorValue('rise_rate') ?? 0)) },
+              { key: 'us_quality', label: 'Echo confidence', icon: <Signal size={17} color="#0d9488" />, text: sensorText('us_quality', '%', 0), severity: sev(sensorValue('us_quality') === null ? 'normal' : echoConfidenceSeverity(sensorValue('us_quality') ?? 0)) }
             ]
           : []),
         ...(fitted('voltage')
-          ? [{ key: 'voltage', label: 'AC voltage', icon: <Zap size={17} color="#f59e0b" />, text: `${volt.toFixed(2)} V`, severity: sev(voltageSeverity(volt)) }]
+          ? [{ key: 'voltage', label: 'AC voltage', icon: <Zap size={17} color="#f59e0b" />, text: sensorText('voltage', ' V', 2), severity: sev(sensorValue('voltage') === null ? 'normal' : voltageSeverity(sensorValue('voltage') ?? 0)) }]
           : []),
         ...(fitted('tilt_switch')
-          ? [{ key: 'structure', label: 'Pole structure', icon: <ShieldCheck size={17} color="#14b8a6" />, text: upright === false ? 'Tilted' : upright === true ? 'Upright' : '0', severity: sev(structureSeverity(upright)) }]
+          ? [{ key: 'structure', label: 'Pole structure', icon: <ShieldCheck size={17} color="#14b8a6" />, text: upright === false ? 'Tilted' : upright === true ? 'Upright' : 'Not Connected', severity: sev(upright === null || upright === undefined ? 'normal' : structureSeverity(upright)) }]
           : []),
-        { key: 'spikes', label: 'Spikes rejected', icon: <Filter size={17} color="#6366f1" />, text: `${Math.round(spikes)}`, severity: online ? 'normal' : 'offline' },
+        ...(fitted('imu')
+          ? [{ key: 'tilt_angle', label: 'Tilt angle', icon: <Compass size={17} color="#14b8a6" />, text: sensorText('tilt_angle', '°'), severity: sev((sensorValue('tilt_angle') ?? 0) >= TILT_ALARM_DEG ? 'critical' : 'normal') }]
+          : []),
+        ...(fitted('dht11')
+          ? [
+              { key: 'temperature', label: 'Temperature', icon: <Thermometer size={17} color="#ea580c" />, text: sensorText('temperature', '°C'), severity: sev((sensorValue('temperature') ?? 0) >= FIRE_TEMPERATURE_ALARM_C ? 'critical' : (sensorValue('temperature') ?? 0) > TEMPERATURE_WARNING_C ? 'warning' : 'normal') },
+              { key: 'humidity', label: 'Humidity', icon: <Droplets size={17} color="#0284c7" />, text: sensorText('humidity', '%', 0), severity: sev((sensorValue('humidity') ?? 0) > HUMIDITY_WARNING_PCT ? 'warning' : 'normal') }
+            ]
+          : []),
+        ...(['mq2', 'mq7', 'mq135', 'mq136'] as const).filter((kind) => fitted(kind)).map((kind) => {
+          const value = sensorValue(kind);
+          const label = kind === 'mq2' ? 'Combustible gas / smoke' : kind === 'mq7' ? 'Carbon monoxide' : kind === 'mq135' ? 'Air quality' : 'Hydrogen sulfide';
+          const critical = kind === 'mq7' && value !== null && value > MQ7_CO_ALARM_PPM;
+          const warning = (kind === 'mq135' && value !== null && value > MQ135_AIR_QUALITY_ALARM_PPM)
+            || (kind === 'mq136' && value !== null && value > MQ136_H2S_ALARM_PPM)
+            || (kind === 'mq2' && value !== null && value > MQ2_COMBUSTIBLE_ALARM_PPM);
+          return {
+            key: kind,
+            label,
+            icon: kind === 'mq2' ? <Flame size={17} color="#ea580c" /> : <Wind size={17} color="#dc2626" />,
+            text: sensorText(kind, ' ppm'),
+            severity: sev(critical ? 'critical' : warning ? 'warning' : 'normal')
+          };
+        }),
+        ...(fitted('pzem')
+          ? [{
+              key: 'electrical_meter',
+              label: 'Electrical metering',
+              icon: <Zap size={17} color="#f59e0b" />,
+              text: `${sensorText('current_a', ' A', 2)} / ${sensorText('power', ' W')}`,
+              severity: sev('normal')
+            }]
+          : []),
+        { key: 'spikes', label: 'Spikes rejected', icon: <Filter size={17} color="#6366f1" />, text: sensorText('spikes_rejected', '', 0), severity: online ? 'normal' : 'offline' },
         ...(fitted('battery') || typeof packet?.battery_pct === 'number' || typeof packet?.battery_v === 'number'
           ? [
-              { key: 'battery_pct', label: 'Battery percent', icon: <BatteryCharging size={17} color="#16a34a" />, text: `${Math.round(battPct)}%`, severity: sev(batteryPctSeverity(battPct)) },
-              { key: 'battery_v', label: 'Battery voltage', icon: <Battery size={17} color="#16a34a" />, text: `${battV.toFixed(2)} V`, severity: sev(batteryVoltSeverity(battV)) }
+              { key: 'battery_pct', label: 'Battery percent', icon: <BatteryCharging size={17} color="#16a34a" />, text: sensorText('battery_pct', '%', 0), severity: sev(sensorValue('battery_pct') === null ? 'normal' : batteryPctSeverity(sensorValue('battery_pct') ?? 0)) },
+              { key: 'battery_v', label: 'Battery voltage', icon: <Battery size={17} color="#16a34a" />, text: sensorText('battery_v', ' V', 2), severity: sev(sensorValue('battery_v') === null ? 'normal' : batteryVoltSeverity(sensorValue('battery_v') ?? 0)) }
             ]
           : [])
       ]

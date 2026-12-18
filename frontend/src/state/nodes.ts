@@ -5,13 +5,31 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { apiFetch } from '../api/client';
 
-export type SensorKind = 'water_depth' | 'voltage' | 'tilt_switch' | 'battery';
+export type SensorKind =
+  | 'water_depth'
+  | 'voltage'
+  | 'tilt_switch'
+  | 'battery'
+  | 'dht11'
+  | 'mq2'
+  | 'mq7'
+  | 'mq135'
+  | 'mq136'
+  | 'pzem'
+  | 'imu';
 
 export const SENSOR_LABELS: Record<SensorKind, string> = {
   water_depth: 'Water depth & rise rate (ultrasonic)',
   voltage: 'AC voltage sensor',
   tilt_switch: 'Pole structure (tilt switch)',
-  battery: 'Battery monitor'
+  battery: 'Battery monitor',
+  dht11: 'Temperature and humidity',
+  mq2: 'Combustible gas and smoke',
+  mq7: 'Carbon monoxide',
+  mq135: 'Air quality',
+  mq136: 'Hydrogen sulfide',
+  pzem: 'Electrical power meter',
+  imu: 'Six-axis motion and tilt angle'
 };
 
 export interface NodeInfo {

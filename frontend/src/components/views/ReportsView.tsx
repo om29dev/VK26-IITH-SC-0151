@@ -124,7 +124,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ databaseOk = true }) =
       nodes.map((node) => ({
         name: `Node ${node.number}`,
         voltage: statsData[node.uid]?.voltage?.avg ?? null,
-        power: null,
+        power: statsData[node.uid]?.power?.avg ?? null,
         water: statsData[node.uid]?.water_depth?.avg ?? null
       })),
     [nodes, statsData]
