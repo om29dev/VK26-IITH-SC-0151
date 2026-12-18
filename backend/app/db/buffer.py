@@ -42,14 +42,20 @@ _TRANSIENT_ERRORS: Tuple[type, ...] = (
 _TELEMETRY_INSERT = """
     INSERT INTO telemetry (
         seq, timestamp, pole_id, mesh_node_id,
-        water_depth, distance, rise_rate, us_quality,
-        is_upright, voltage, spikes_rejected, battery_v, battery_pct,
+        temperature, humidity, water_depth, distance, rise_rate, us_quality,
+        is_upright, voltage, current_a, power, energy, frequency, pf,
+        mq2, mq7, mq135, mq136,
+        accel_x, accel_y, accel_z, gyro_x, gyro_y, gyro_z, pitch, roll, tilt_angle,
+        mpu_temperature, fire_combustion_index,
+        spikes_rejected, battery_v, battery_pct,
         uptime_s, mesh_nodes,
         anomaly_score, is_ml_anomaly,
         status, source
     ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14, $15, $16, $17, $18, $19
+        $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
+        $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
+        $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41
     )
 """
 
@@ -98,12 +104,34 @@ def _telemetry_record(p: Dict[str, Any]) -> tuple:
         float(p.get("timestamp", 0.0)),
         int(p.get("pole_id", 1)),
         p.get("mesh_node_id"),
+        p.get("temperature"),
+        p.get("humidity"),
         p.get("water_depth"),
         p.get("distance"),
         p.get("rise_rate"),
         p.get("us_quality"),
         p.get("is_upright"),
         p.get("voltage"),
+        p.get("current_a"),
+        p.get("power"),
+        p.get("energy"),
+        p.get("frequency"),
+        p.get("pf"),
+        p.get("mq2"),
+        p.get("mq7"),
+        p.get("mq135"),
+        p.get("mq136"),
+        p.get("accel_x"),
+        p.get("accel_y"),
+        p.get("accel_z"),
+        p.get("gyro_x"),
+        p.get("gyro_y"),
+        p.get("gyro_z"),
+        p.get("pitch"),
+        p.get("roll"),
+        p.get("tilt_angle"),
+        p.get("mpu_temperature"),
+        p.get("fire_combustion_index"),
         p.get("spikes_rejected"),
         p.get("battery_v"),
         p.get("battery_pct"),

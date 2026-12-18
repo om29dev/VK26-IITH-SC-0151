@@ -7,8 +7,12 @@ logger = logging.getLogger("db.telemetry_repo")
 
 _TELEMETRY_COLUMNS = """
     seq, timestamp, pole_id, mesh_node_id,
-    water_depth, distance, rise_rate, us_quality,
-    is_upright, voltage, spikes_rejected, battery_v, battery_pct,
+    temperature, humidity, water_depth, distance, rise_rate, us_quality,
+    is_upright, voltage, current_a, power, energy, frequency, pf,
+    mq2, mq7, mq135, mq136,
+    accel_x, accel_y, accel_z, gyro_x, gyro_y, gyro_z, pitch, roll, tilt_angle,
+    mpu_temperature, fire_combustion_index,
+    spikes_rejected, battery_v, battery_pct,
     uptime_s, mesh_nodes,
     anomaly_score, is_ml_anomaly, status, source, created_at
 """
@@ -77,6 +81,18 @@ SORTABLE_COLUMNS = {
     "sequence": "t.seq",
     "seq": "t.seq",
     "voltage": "t.voltage",
+    "temperature": "t.temperature",
+    "humidity": "t.humidity",
+    "current_a": "t.current_a",
+    "power": "t.power",
+    "energy": "t.energy",
+    "frequency": "t.frequency",
+    "pf": "t.pf",
+    "mq2": "t.mq2",
+    "mq7": "t.mq7",
+    "mq135": "t.mq135",
+    "mq136": "t.mq136",
+    "tilt_angle": "t.tilt_angle",
     "water_depth": "t.water_depth",
     "distance": "t.distance",
     "rise_rate": "t.rise_rate",
@@ -245,6 +261,21 @@ async def get_telemetry_stats(
                     pole_id, COUNT(*) as sample_count,
                     MIN(water_depth) as min_depth, MAX(water_depth) as max_depth, AVG(water_depth) as avg_depth,
                     MIN(voltage) as min_voltage, MAX(voltage) as max_voltage, AVG(voltage) as avg_voltage,
+                    MIN(current_a) as min_current_a, MAX(current_a) as max_current_a, AVG(current_a) as avg_current_a,
+                    MIN(power) as min_power, MAX(power) as max_power, AVG(power) as avg_power,
+                    MIN(energy) as min_energy, MAX(energy) as max_energy, AVG(energy) as avg_energy,
+                    MIN(frequency) as min_frequency, MAX(frequency) as max_frequency, AVG(frequency) as avg_frequency,
+                    MIN(pf) as min_pf, MAX(pf) as max_pf, AVG(pf) as avg_pf,
+                    MIN(temperature) as min_temperature, MAX(temperature) as max_temperature, AVG(temperature) as avg_temperature,
+                    MIN(humidity) as min_humidity, MAX(humidity) as max_humidity, AVG(humidity) as avg_humidity,
+                    MIN(mq2) as min_mq2, MAX(mq2) as max_mq2, AVG(mq2) as avg_mq2,
+                    MIN(mq7) as min_mq7, MAX(mq7) as max_mq7, AVG(mq7) as avg_mq7,
+                    MIN(mq135) as min_mq135, MAX(mq135) as max_mq135, AVG(mq135) as avg_mq135,
+                    MIN(mq136) as min_mq136, MAX(mq136) as max_mq136, AVG(mq136) as avg_mq136,
+                    MIN(tilt_angle) as min_tilt_angle, MAX(tilt_angle) as max_tilt_angle, AVG(tilt_angle) as avg_tilt_angle,
+                    MIN(fire_combustion_index) as min_fire_combustion_index,
+                    MAX(fire_combustion_index) as max_fire_combustion_index,
+                    AVG(fire_combustion_index) as avg_fire_combustion_index,
                     MIN(battery_pct) as min_battery_pct, MAX(battery_pct) as max_battery_pct, AVG(battery_pct) as avg_battery_pct,
                     MIN(us_quality) as min_us_quality, MAX(us_quality) as max_us_quality, AVG(us_quality) as avg_us_quality,
                     MAX(anomaly_score) as max_anomaly_score,
@@ -274,6 +305,17 @@ async def get_telemetry_stats(
                         "min": r["min_voltage"],
                         "max": r["max_voltage"],
                         "avg": round(r["avg_voltage"], 2) if r["avg_voltage"] is not None else None,
+                    },
+                    **{
+                        key: {
+                            "min": r[f"min_{key}"],
+                            "max": r[f"max_{key}"],
+                            "avg": round(r[f"avg_{key}"], 2) if r[f"avg_{key}"] is not None else None,
+                        }
+                        for key in (
+                            "temperature", "humidity", "current_a", "power", "energy", "frequency", "pf",
+                            "mq2", "mq7", "mq135", "mq136", "tilt_angle", "fire_combustion_index",
+                        )
                     },
                     "battery_pct": {
                         "min": r["min_battery_pct"],
@@ -316,8 +358,12 @@ async def get_telemetry_series(
     averaged = ", ".join(
         f"AVG({c}) AS {c}"
         for c in (
-            "water_depth", "distance", "rise_rate", "us_quality",
-            "voltage", "spikes_rejected", "battery_v", "battery_pct", "anomaly_score",
+            "temperature", "humidity", "water_depth", "distance", "rise_rate", "us_quality",
+            "voltage", "current_a", "power", "energy", "frequency", "pf",
+            "mq2", "mq7", "mq135", "mq136",
+            "accel_x", "accel_y", "accel_z", "gyro_x", "gyro_y", "gyro_z",
+            "pitch", "roll", "tilt_angle", "mpu_temperature", "fire_combustion_index",
+            "spikes_rejected", "battery_v", "battery_pct", "anomaly_score",
         )
     )
     query = f"""
