@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PoleId, TelemetryPacket } from '../types/telemetry';
-import { OFFLINE_AFTER_SEC, VOLTAGE_ALARM_V } from '../constants/hazards';
+import {
+  FIRE_COMBUSTION_ALARM_INDEX,
+  FIRE_TEMPERATURE_ALARM_C,
+  OFFLINE_AFTER_SEC,
+  TILT_ALARM_DEG,
+  VOLTAGE_ALARM_V
+} from '../constants/hazards';
 import { readTilt } from '../utils/tilt';
 import type { LatestByNode } from './useHazardDetection';
 
-export type EmergencyKind = 'voltage' | 'tilt';
+export type EmergencyKind = 'voltage' | 'tilt' | 'fire';
 
 export interface Emergency {
   key: string;
   poleId: PoleId;
   kind: EmergencyKind;
-  /** Last dangerous voltage reading; null for tilt */
+  /** Last dangerous value for this hazard */
   value: number | null;
   acknowledged: boolean;
   signalLost: boolean;
@@ -25,7 +31,18 @@ export const CLEAR_HOLD_SEC = 30;
 
 /** true = dangerous, false = safe, null = the packet says nothing about this hazard */
 const readHazard = (pkt: TelemetryPacket, kind: EmergencyKind): boolean | null => {
-  if (kind === 'tilt') return readTilt(pkt);
+  if (kind === 'tilt') {
+    const switchState = readTilt(pkt);
+    if (switchState === true || (typeof pkt.tilt_angle === 'number' && pkt.tilt_angle >= TILT_ALARM_DEG)) return true;
+    return switchState;
+  }
+  if (kind === 'fire') {
+    const temperature = pkt.temperature;
+    const index = pkt.fire_combustion_index;
+    if (typeof temperature !== 'number' && typeof index !== 'number') return null;
+    return (typeof temperature === 'number' && temperature >= FIRE_TEMPERATURE_ALARM_C)
+      || (typeof index === 'number' && index >= FIRE_COMBUSTION_ALARM_INDEX);
+  }
   return typeof pkt.voltage === 'number' ? pkt.voltage > VOLTAGE_ALARM_V : null;
 };
 
@@ -40,7 +57,7 @@ export function reduceEmergencies(prev: Emergencies, packets: (TelemetryPacket |
     const poleId: PoleId = pkt.pole_id;
     const fresh = nowSec - pkt.timestamp <= OFFLINE_AFTER_SEC;
 
-    for (const kind of ['voltage', 'tilt'] as const) {
+    for (const kind of ['voltage', 'tilt', 'fire'] as const) {
       const key = `${poleId}:${kind}`;
       const current = next[key];
       const hazard = fresh ? readHazard(pkt, kind) : null;
@@ -50,7 +67,11 @@ export function reduceEmergencies(prev: Emergencies, packets: (TelemetryPacket |
           key,
           poleId,
           kind,
-          value: kind === 'voltage' ? (pkt!.voltage as number) : null,
+          value: kind === 'voltage'
+            ? pkt.voltage ?? null
+            : kind === 'fire'
+              ? pkt.temperature ?? pkt.fire_combustion_index ?? null
+              : null,
           acknowledged: current?.acknowledged ?? false,
           signalLost: false,
           safeSince: null

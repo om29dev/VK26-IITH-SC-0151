@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, X, Volume2, VolumeX, ShieldAlert, MapPin, Compass, Droplets } from 'lucide-react';
+import { Zap, X, Volume2, VolumeX, ShieldAlert, MapPin, Compass, Droplets, Flame, Thermometer, Wind } from 'lucide-react';
 import type { PoleId, TelemetryPacket } from '../../types/telemetry';
 import type { Emergency } from '../../hooks/useEmergencyAlarm';
 import { useNodeAddresses } from '../../hooks/useNodeAddresses';
@@ -26,6 +26,15 @@ interface VoltageEmergencyModalProps {
 const waterDepth = (pkt: TelemetryPacket | null | undefined): number | null => {
   if (!pkt || pkt.sensors?.water_depth?.status === 'NOT_CONNECTED') return null;
   return typeof pkt.water_depth === 'number' && Number.isFinite(pkt.water_depth) ? pkt.water_depth : null;
+};
+
+const sensorValue = (
+  pkt: TelemetryPacket | null | undefined,
+  key: 'temperature' | 'mq2' | 'mq7'
+): number | null => {
+  if (!pkt || pkt.sensors?.[key]?.status === 'NOT_CONNECTED') return null;
+  const value = pkt[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 };
 
 const pill = (bg: string, fg: string): React.CSSProperties => ({
@@ -84,7 +93,12 @@ const EmergencyDialog: React.FC<VoltageEmergencyModalProps> = ({
   // One card per pole, whichever of its hazards raised the alarm
   const poles = [...new Set(emergencies.map((e) => e.poleId))];
   const anyVoltage = emergencies.some((e) => e.kind === 'voltage');
-  const heading = anyVoltage ? 'WATER ELECTRIFICATION & INUNDATION HAZARD DETECTED' : 'POLE DOWN: STRUCTURAL TILT HAZARD DETECTED';
+  const anyFire = emergencies.some((e) => e.kind === 'fire');
+  const heading = anyVoltage
+    ? 'WATER ELECTRIFICATION & INUNDATION HAZARD DETECTED'
+    : anyFire
+      ? 'FIRE AND COMBUSTION HAZARD DETECTED'
+      : 'POLE DOWN: STRUCTURAL TILT HAZARD DETECTED';
 
   return (
     <>
@@ -142,12 +156,14 @@ const EmergencyDialog: React.FC<VoltageEmergencyModalProps> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <div style={{ backgroundColor: '#ffffff', color: '#dc2626', padding: '6px', borderRadius: '8px', display: 'flex', animation: 'pulse 1s infinite' }}>
-                <ShieldAlert size={24} aria-hidden="true" />
+                {anyFire ? <Flame size={24} aria-hidden="true" /> : <ShieldAlert size={24} aria-hidden="true" />}
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <span style={{ ...pill('#991b1b', '#fef2f2'), fontWeight: 900, letterSpacing: '0.08em' }}>Critical SOS</span>
-                  <span style={{ fontSize: '11px', color: '#fecaca', fontWeight: 600 }}>{anyVoltage ? 'ISOLATE POWER TO THE AREA' : 'PHYSICAL INSPECTION REQUIRED'}</span>
+                  <span style={{ fontSize: '11px', color: '#fecaca', fontWeight: 600 }}>
+                    {anyVoltage ? 'ISOLATE POWER TO THE AREA' : anyFire ? 'FIRE / COMBUSTION SOS' : 'PHYSICAL INSPECTION REQUIRED'}
+                  </span>
                 </div>
                 <h3 id="emergency-title" style={{ fontSize: '18px', fontWeight: 900, margin: '3px 0 0 0', letterSpacing: '0.01em' }}>
                   {heading}
@@ -171,11 +187,17 @@ const EmergencyDialog: React.FC<VoltageEmergencyModalProps> = ({
                 const pkt = packets[poleId];
                 const voltage = emergencies.find((e) => e.poleId === poleId && e.kind === 'voltage');
                 const tilt = emergencies.find((e) => e.poleId === poleId && e.kind === 'tilt');
+                const fire = emergencies.find((e) => e.poleId === poleId && e.kind === 'fire');
                 const signalLost = emergencies.some((e) => e.poleId === poleId && e.signalLost);
-                const volts = voltage?.value ?? (typeof pkt?.voltage === 'number' ? pkt.voltage : null);
+                const volts = voltage?.value ?? (typeof pkt?.voltage === 'number' && pkt.sensors?.voltage?.status !== 'NOT_CONNECTED' ? pkt.voltage : null);
                 const isVoltageHazard = Boolean(voltage);
                 const isTiltHazard = Boolean(tilt) || readTilt(pkt) === true;
+                const hasTiltData = pkt?.is_upright !== null && pkt?.is_upright !== undefined || typeof pkt?.tilt_angle === 'number';
                 const depth = waterDepth(pkt);
+                const temperature = sensorValue(pkt, 'temperature');
+                const mq2 = sensorValue(pkt, 'mq2');
+                const mq7 = sensorValue(pkt, 'mq7');
+                const fireIndex = typeof pkt?.fire_combustion_index === 'number' ? pkt.fire_combustion_index : null;
                 const limit = waterLimits[poleId] ?? DEFAULT_WATER_LIMIT_CM;
                 const isWaterDeep = depth !== null && depth > limit;
                 const node = getNode(poleId);
@@ -246,7 +268,7 @@ const EmergencyDialog: React.FC<VoltageEmergencyModalProps> = ({
                             <span style={{ fontSize: '22px', fontWeight: 800 }}>V</span>
                           </div>
                           <div style={{ fontSize: '11px', fontWeight: 800, color: isVoltageHazard ? '#991b1b' : '#15803d', marginTop: '6px', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
-                            {isVoltageHazard ? 'Critical level (>5 V)' : volts === null ? '0 V' : 'No voltage'}
+                            {isVoltageHazard ? 'Critical level (>5 V)' : volts === null ? 'Not Connected' : 'No voltage'}
                           </div>
                         </div>
                       </div>
@@ -257,19 +279,43 @@ const EmergencyDialog: React.FC<VoltageEmergencyModalProps> = ({
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 800, color: '#64748b' }}>
                             <Compass size={14} color={isTiltHazard ? '#dc2626' : '#2563eb'} aria-hidden="true" /> POLE TILT ORIENTATION
                           </div>
-                          <div style={{ fontSize: '14px', fontWeight: 800, color: isTiltHazard ? '#b91c1c' : '#15803d' }}>{isTiltHazard ? 'TILTED / FALLEN' : 'UPRIGHT & SECURED'}</div>
-                          <span style={{ fontSize: '10.5px', color: isTiltHazard ? '#dc2626' : '#64748b' }}>{isTiltHazard ? 'Structural integrity breached' : 'Normal vertical alignment'}</span>
+                          <div style={{ fontSize: '14px', fontWeight: 800, color: isTiltHazard ? '#b91c1c' : '#15803d' }}>
+                            {isTiltHazard ? 'TILTED / FALLEN' : hasTiltData ? 'UPRIGHT & SECURED' : 'Not Connected'}
+                          </div>
+                          <span style={{ fontSize: '10.5px', color: isTiltHazard ? '#dc2626' : '#64748b' }}>
+                            {isTiltHazard ? 'Structural integrity breached' : hasTiltData ? 'Normal vertical alignment' : 'No tilt reading'}
+                          </span>
                         </div>
                         <div style={{ backgroundColor: isWaterDeep ? '#fee2e2' : '#f8fafc', border: `1.5px solid ${isWaterDeep ? '#f87171' : '#e2e8f0'}`, borderRadius: '8px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 800, color: '#64748b' }}>
                             <Droplets size={14} color={isWaterDeep ? '#dc2626' : '#0284c7'} aria-hidden="true" /> WATER SUBMERSION LEVEL
                           </div>
-                          <div style={{ fontSize: '16px', fontWeight: 900, color: depth === null ? '#94a3b8' : isWaterDeep ? '#dc2626' : '#0284c7' }}>{depth === null ? '0.0 cm' : `${depth.toFixed(1)} cm`}</div>
+                          <div style={{ fontSize: '16px', fontWeight: 900, color: depth === null ? '#94a3b8' : isWaterDeep ? '#dc2626' : '#0284c7' }}>{depth === null ? 'Not Connected' : `${depth.toFixed(1)} cm`}</div>
                           <span style={{ fontSize: '10.5px', fontWeight: 600, color: depth === null ? '#64748b' : isWaterDeep ? '#b91c1c' : '#475569' }}>
                             {depth === null ? 'No water sensor reporting' : isWaterDeep ? `Above the ${limit} cm limit` : 'Below the flood limit'}
                           </span>
                         </div>
                       </div>
+                      {fire && (
+                        <div style={{ border: '2px solid #ea580c', borderRadius: '8px', padding: '12px 14px', backgroundColor: '#fff7ed' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 800, color: '#9a3412', marginBottom: '8px' }}>
+                            <Flame size={15} aria-hidden="true" /> FIRE &amp; COMBUSTION READINGS
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px' }}>
+                            {[
+                              { label: 'Temperature', value: temperature === null ? 'Not Connected' : `${temperature.toFixed(1)}°C`, icon: <Thermometer size={14} /> },
+                              { label: 'Combustible gas', value: mq2 === null ? 'Not Connected' : `${mq2.toFixed(1)} ppm`, icon: <Wind size={14} /> },
+                              { label: 'Carbon monoxide', value: mq7 === null ? 'Not Connected' : `${mq7.toFixed(1)} ppm`, icon: <Wind size={14} /> },
+                              { label: 'Combustion index', value: fireIndex === null ? 'Not Connected' : `${fireIndex.toFixed(1)}%`, icon: <Flame size={14} /> }
+                            ].map((reading) => (
+                              <div key={reading.label} style={{ display: 'flex', flexDirection: 'column', gap: '3px', color: '#7c2d12' }}>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', fontWeight: 700 }}>{reading.icon}{reading.label}</span>
+                                <strong style={{ fontSize: '13px' }}>{reading.value}</strong>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </li>
                 );

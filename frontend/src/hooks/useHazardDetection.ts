@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { TelemetryPacket, PoleState } from '../types/telemetry';
-import { OFFLINE_AFTER_SEC, VOLTAGE_ALARM_V } from '../constants/hazards';
+import { OFFLINE_AFTER_SEC, TILT_ALARM_DEG, VOLTAGE_ALARM_V } from '../constants/hazards';
 import { isTilted } from '../utils/tilt';
 import { useNodes } from '../state/nodes';
 
@@ -42,7 +42,9 @@ export function useHazardDetection(latestByNode: LatestByNode, uids: number[]) {
     const secondsSince = Math.max(0, Math.round(currentTimeSec - bestTs));
     const hasSensors = node ? node.sensors.length > 0 : true;
     poleStateMap[id] = {
-      isDown: hasSensors && pkt ? isTilted(pkt) : false,
+      isDown: hasSensors && pkt
+        ? isTilted(pkt) || (typeof pkt.tilt_angle === 'number' && pkt.tilt_angle >= TILT_ALARM_DEG)
+        : false,
       isOffline: secondsSince > OFFLINE_AFTER_SEC,
       secondsSince
     };

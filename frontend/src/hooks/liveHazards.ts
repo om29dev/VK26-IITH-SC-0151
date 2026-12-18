@@ -4,10 +4,21 @@
  * the header all count from this one list, so their numbers always agree.
  * Logged alerts (the database incident log) are a separate count.
  */
-import { DEFAULT_FLOOD_WARNING_CM, OFFLINE_AFTER_SEC, VOLTAGE_ALARM_V } from '../constants/hazards';
+import {
+  DEFAULT_FLOOD_WARNING_CM,
+  FIRE_COMBUSTION_ALARM_INDEX,
+  FIRE_TEMPERATURE_ALARM_C,
+  HUMIDITY_WARNING_PCT,
+  MQ135_AIR_QUALITY_ALARM_PPM,
+  MQ136_H2S_ALARM_PPM,
+  MQ7_CO_ALARM_PPM,
+  OFFLINE_AFTER_SEC,
+  TEMPERATURE_WARNING_C,
+  VOLTAGE_ALARM_V
+} from '../constants/hazards';
 import type { PoleId, PoleState, TelemetryPacket } from '../types/telemetry';
 
-export type LiveHazardKind = 'voltage' | 'down' | 'flood' | 'ml_anomaly' | 'offline';
+export type LiveHazardKind = 'voltage' | 'fire' | 'gas' | 'environment' | 'down' | 'flood' | 'ml_anomaly' | 'offline';
 
 export interface LiveHazard {
   id: LiveHazardKind;
@@ -28,10 +39,15 @@ interface LiveHazardInput {
   thresholds?: Record<number, number | null>;
   /** Poles whose voltage emergency is latched until acknowledged, even if they went quiet */
   latchedVoltagePoles?: PoleId[];
+  /** Poles whose fire emergency is latched until acknowledged, even if they went quiet */
+  latchedFirePoles?: PoleId[];
 }
 
-export function collectLiveHazards({ uids, latestByNode, poleStateMap, thresholds, latchedVoltagePoles = [] }: LiveHazardInput): LiveHazard[] {
+export function collectLiveHazards({ uids, latestByNode, poleStateMap, thresholds, latchedVoltagePoles = [], latchedFirePoles = [] }: LiveHazardInput): LiveHazard[] {
   const voltage: PoleId[] = [];
+  const fire: PoleId[] = [];
+  const gas: PoleId[] = [];
+  const environment: PoleId[] = [];
   const down: PoleId[] = [];
   const flood: PoleId[] = [];
   const anomaly: PoleId[] = [];
@@ -41,6 +57,7 @@ export function collectLiveHazards({ uids, latestByNode, poleStateMap, threshold
     const pkt = latestByNode[uid];
     const st = poleStateMap[uid];
     if (latchedVoltagePoles.includes(uid)) voltage.push(uid);
+    if (latchedFirePoles.includes(uid)) fire.push(uid);
     if (!st || st.isOffline) {
       offline.push(uid);
       continue;
@@ -48,6 +65,13 @@ export function collectLiveHazards({ uids, latestByNode, poleStateMap, threshold
     if (!pkt) continue;
     if (st.isDown) down.push(uid);
     if (!voltage.includes(uid) && (pkt.voltage ?? 0) > VOLTAGE_ALARM_V) voltage.push(uid);
+    if (!fire.includes(uid) && ((pkt.temperature ?? 0) >= FIRE_TEMPERATURE_ALARM_C || (pkt.fire_combustion_index ?? 0) >= FIRE_COMBUSTION_ALARM_INDEX)) fire.push(uid);
+    if ((pkt.mq7 ?? 0) > MQ7_CO_ALARM_PPM) gas.push(uid);
+    if (
+      ((pkt.temperature ?? 0) > TEMPERATURE_WARNING_C && (pkt.temperature ?? 0) < FIRE_TEMPERATURE_ALARM_C)
+      || (pkt.humidity ?? 0) > HUMIDITY_WARNING_PCT
+    ) environment.push(uid);
+    if ((pkt.mq135 ?? 0) > MQ135_AIR_QUALITY_ALARM_PPM || (pkt.mq136 ?? 0) > MQ136_H2S_ALARM_PPM) environment.push(uid);
     if (pkt.water_depth !== null && pkt.water_depth !== undefined && pkt.water_depth >= (thresholds?.[uid] ?? DEFAULT_FLOOD_WARNING_CM)) flood.push(uid);
     if (pkt.is_ml_anomaly) anomaly.push(uid);
   }
@@ -55,6 +79,15 @@ export function collectLiveHazards({ uids, latestByNode, poleStateMap, threshold
   const list: LiveHazard[] = [];
   if (voltage.length) {
     list.push({ id: 'voltage', title: `Voltage hazard (above ${VOLTAGE_ALARM_V} V)`, severity: 'critical', description: 'Voltage detected at the node. Keep clear and isolate power.', poles: voltage });
+  }
+  if (fire.length) {
+    list.push({ id: 'fire', title: 'Fire and combustion emergency', severity: 'critical', description: 'Thermal or gas readings crossed the fire emergency threshold.', poles: fire });
+  }
+  if (gas.length) {
+    list.push({ id: 'gas', title: 'Toxic gas hazard', severity: 'critical', description: `Carbon monoxide exceeded ${MQ7_CO_ALARM_PPM} ppm. Keep clear and investigate.`, poles: gas });
+  }
+  if (environment.length) {
+    list.push({ id: 'environment', title: 'Environmental threshold exceeded', severity: 'warning', description: 'Temperature, humidity or air-quality readings exceeded a warning limit.', poles: [...new Set(environment)] });
   }
   if (down.length) {
     list.push({ id: 'down', title: 'Node tilted or fallen', severity: 'critical', description: 'The tilt switch or tilt angle shows the pole is no longer upright.', poles: down });

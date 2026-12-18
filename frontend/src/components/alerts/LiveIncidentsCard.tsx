@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, AlertTriangle, Droplets, ExternalLink, WifiOff, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, Droplets, ExternalLink, Flame, Thermometer, Wind, WifiOff, Zap } from 'lucide-react';
 import type { PoleId } from '../../types/telemetry';
 import { nodeLabel } from '../../state/nodes';
 import { countLiveHazards, LIVE_HAZARDS_LABEL, type LiveHazard, type LiveHazardKind } from '../../hooks/liveHazards';
@@ -7,6 +7,9 @@ import { Badge } from '../ui/primitives';
 
 const ICONS: Record<LiveHazardKind, React.ComponentType<{ size?: number }>> = {
   voltage: Zap,
+  fire: Flame,
+  gas: Wind,
+  environment: Thermometer,
   down: AlertTriangle,
   flood: Droplets,
   ml_anomaly: Activity,

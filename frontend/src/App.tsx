@@ -108,9 +108,10 @@ export default function App() {
 
   // A latched emergency stays a live hazard even after its pole goes quiet
   const latchedVoltagePoles = useMemo(() => emergencies.filter((e) => e.kind === 'voltage').map((e) => e.poleId), [emergencies]);
+  const latchedFirePoles = useMemo(() => emergencies.filter((e) => e.kind === 'fire').map((e) => e.poleId), [emergencies]);
   const hazards = useMemo(
-    () => collectLiveHazards({ uids, latestByNode, poleStateMap, thresholds, latchedVoltagePoles }),
-    [uids, latestByNode, poleStateMap, thresholds, latchedVoltagePoles]
+    () => collectLiveHazards({ uids, latestByNode, poleStateMap, thresholds, latchedVoltagePoles, latchedFirePoles }),
+    [uids, latestByNode, poleStateMap, thresholds, latchedVoltagePoles, latchedFirePoles]
   );
   const silentEmergencies = emergencies.filter((e) => e.acknowledged && e.signalLost);
 
