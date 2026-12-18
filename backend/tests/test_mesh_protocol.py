@@ -1,4 +1,6 @@
 from app.protocols.normalizer import apply_capabilities, normalize_mesh_packet
+from app.nodes import Node, NodeRegistry
+from tests.support.fake_mesh import FakeMesh
 
 POLE1_PACKET = {
     "type": "telemetry",
@@ -54,8 +56,61 @@ def test_gateway_status_packet_is_normalized():
     assert packet["mesh_nodes"] == 2
 
 
-def test_environmental_and_gas_fields_are_not_carried():
-    raw = {"pole_id": 3, "temperature": 27.0, "humidity": 55.0, "co_raw": 2048, "air_quality_raw": 1024}
+def test_environmental_gas_electrical_and_imu_fields_are_normalized():
+    raw = {
+        "pole_id": 3,
+        "temperature": 27.0,
+        "humidity": 55.0,
+        "mq2": 18.0,
+        "mq7": 12.4,
+        "mq135": 35.2,
+        "mq136": 4.1,
+        "current": 4.2,
+        "power": 965.8,
+        "energy": 14.28,
+        "frequency": 50.0,
+        "pf": 0.98,
+        "is_upright": False,
+        "accel_x": 0.0,
+        "accel_y": 0.0,
+        "accel_z": 1.0,
+    }
     packet = normalize_mesh_packet(raw, source="SERIAL:COM3")
-    for removed in ("temperature", "humidity", "co_raw", "air_quality_raw", "mq7", "mq135", "current_a", "power", "tilt_angle"):
-        assert removed not in packet
+    assert packet["temperature"] == 27.0
+    assert packet["humidity"] == 55.0
+    assert packet["mq2"] == 18.0
+    assert packet["mq7"] == 12.4
+    assert packet["mq135"] == 35.2
+    assert packet["mq136"] == 4.1
+    assert packet["current_a"] == 4.2
+    assert packet["power"] == 965.8
+    assert packet["energy"] == 14.28
+    assert packet["frequency"] == 50.0
+    assert packet["pf"] == 0.98
+    assert packet["tilt_angle"] == 0.0
+    assert packet["is_upright"] is False
+
+
+def test_unfitted_sensor_zero_stubs_are_not_reported_as_measurements():
+    packet = normalize_mesh_packet(
+        {"temperature": 0, "humidity": 0, "mq2": 0, "mq7": 0, "tilt_angle": 0},
+        source="SERIAL:COM3",
+    )
+    apply_capabilities(packet, [])
+    assert packet["temperature"] is None
+    assert packet["humidity"] is None
+    assert packet["mq2"] is None
+    assert packet["mq7"] is None
+    assert packet["tilt_angle"] is None
+
+
+def test_pole_down_scenario_targets_imu_only_nodes():
+    node = Node(uid=7, number=7, name="IMU relay", sensors=["imu"])
+    registry = NodeRegistry()
+    registry.load([node], [])
+    mesh = FakeMesh(registry)
+    mesh.scenario = "pole_down"
+
+    packet = mesh.packet(node)
+
+    assert packet["accel_z"] < 8.0

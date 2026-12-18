@@ -37,9 +37,29 @@ def test_status_and_unknown_nodes():
     assert hazard_status({"is_upright": False}) == "CRITICAL"
     assert hazard_status({"is_ml_anomaly": True}) == "WARNING"
     assert hazard_status({"voltage": 5.0}) == "NORMAL"
+    assert hazard_status({"temperature": 61.0}) == "CRITICAL"
+    assert hazard_status({"fire_combustion_index": 75.0}) == "CRITICAL"
+    assert hazard_status({"temperature": 46.0}) == "WARNING"
     document = to_wire({"pole_id": 77, "timestamp": 0, "flood_forecast": {"status": "WARMING_UP"}})
     assert document["node"]["id"] == 77 and document["forecast"] == {"status": "WARMING_UP"}
     assert iso_utc(0) == "1970-01-01T00:00:00.000Z"
+
+
+def test_environmental_and_imu_values_are_in_the_shared_wire():
+    document = to_wire({
+        "pole_id": 1,
+        "timestamp": 0,
+        "temperature": 32.5,
+        "humidity": 64.0,
+        "mq2": 18.0,
+        "tilt_angle": 16.0,
+        "fire_combustion_index": 35.0,
+    })
+    assert document["sensors"]["temperature"]["value"] == 32.5
+    assert document["sensors"]["humidity"]["value"] == 64.0
+    assert document["sensors"]["mq2"]["value"] == 18.0
+    assert document["sensors"]["tilt_angle"]["value"] == 16.0
+    assert document["analysis"]["fire_combustion_index"] == 35.0
 
 
 def test_generated_text_is_reduced_to_plain_punctuation():

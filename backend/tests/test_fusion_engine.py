@@ -104,3 +104,34 @@ class TestMultiSensorFusionEngine:
         packet = {"pole_id": 1, "water_depth": 30.0, "is_upright": True}
         for _ in range(3):
             assert fusion.evaluate_hazards(packet, flood_warning_cm=50.0) == []
+
+    def test_fire_fusion_and_critical_alert(self):
+        fusion = MultiSensorFusionEngine()
+        assert fusion.compute_fire_combustion_index(None, None, None) is None
+        packet = {"pole_id": 7, "temperature": 55.0, "mq7": 65.0, "mq2": 45.0}
+        alerts = fusion.evaluate_hazards(packet)
+        assert packet["fire_combustion_index"] >= 75.0
+        assert any(alert["alert_type"] == "fire_emergency" and alert["severity"] == "critical" for alert in alerts)
+        assert any(alert["alert_type"] == "gas_mq7" and alert["severity"] == "critical" for alert in alerts)
+
+    def test_environmental_warning_thresholds(self):
+        fusion = MultiSensorFusionEngine()
+        alerts = fusion.evaluate_hazards({
+            "pole_id": 8,
+            "temperature": 50.0,
+            "humidity": 90.0,
+            "mq135": 160.0,
+            "mq136": 20.0,
+        })
+        assert {alert["alert_type"] for alert in alerts} == {
+            "high_temperature", "high_humidity", "gas_mq135", "gas_mq136",
+        }
+
+    def test_tilt_angle_is_debounced_independently_of_the_switch(self):
+        fusion = MultiSensorFusionEngine()
+        packet = {"pole_id": 9, "is_upright": True, "tilt_angle": 20.0}
+        assert fusion.evaluate_hazards(packet) == []
+        alerts = fusion.evaluate_hazards(packet)
+        tilt_alert = next(alert for alert in alerts if alert["alert_type"] == "landslide_tilt")
+        assert tilt_alert["trigger_value"] == 20.0
+        assert tilt_alert["unit"] == "°"
