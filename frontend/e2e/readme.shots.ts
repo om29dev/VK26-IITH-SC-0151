@@ -21,8 +21,8 @@ const nav =(page: Page, name: string) =>
 
 const shoot = async (page: Page, name: string) => {
   // Let charts fill and map tiles arrive before the capture
-  await page.waitForLoadState('networkidle').catch(() => undefined);
-  await page.waitForTimeout(2_500);
+  await page.waitForLoadState('networkidle', { timeout: 1_000 }).catch(() => undefined);
+  await page.waitForTimeout(name === 'site-setup' || name === 'map' || name.startsWith('inspection') ? 1_800 : 750);
   await page.screenshot({ path: `${OUT}/${name}.png` });
   // Full-length copies for reviewing whole pages, when asked for
   const full = process.env.SHOTS_FULL_DIR;
@@ -86,7 +86,9 @@ test('dashboard walkthrough screenshots', async ({ page, context }) => {
       if (new URL(page.url()).pathname !== '/') await page.goto('/');
       await nav(page, label);
     }
+    if (label === 'Telemetry History') await page.setViewportSize({ width: 2100, height: 900 });
     await shoot(page, file);
+    if (label === 'Telemetry History') await page.setViewportSize({ width: 1440, height: 900 });
     if (label === 'Live Map') {
       // Clicking a pole flies into it and opens the 3D inspection view
       await page.locator('.nk-pole-icon').nth(1).click();
@@ -128,11 +130,25 @@ test('dashboard walkthrough screenshots', async ({ page, context }) => {
   await scenario(page, 'normal');
   await page.goto('/');
   await scenario(page, 'pole_down');
+  await expect.poll(async () => {
+    const response = await page.request.get(`${API}/api/telemetry/recent?limit=30`);
+    if (!response.ok()) return false;
+    const { data } = (await response.json()) as {
+      data?: Array<{
+        node?: { id?: number };
+        sensors?: { tilted?: { value?: boolean | null }; tilt_angle?: { value?: number | null } };
+      }>;
+    };
+    return data?.some((packet) =>
+      packet.node?.id === 2
+      && (packet.sensors?.tilted?.value === true || (packet.sensors?.tilt_angle?.value ?? 0) >= 30)
+    ) ?? false;
+  }).toBe(true);
+  await page.reload();
   await expect(alarm).toBeVisible();
   await shoot(page, 'pole-down');
   await page.keyboard.press('Escape');
   await expect(alarm).toBeHidden();
   await expect(page.getByText(/Pole Tilt Detected on Node/)).toBeVisible();
   await shoot(page, 'pole-down-banner');
-  await scenario(page, 'normal');
 });
