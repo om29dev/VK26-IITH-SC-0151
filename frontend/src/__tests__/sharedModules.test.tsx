@@ -99,6 +99,21 @@ describe('live hazards', () => {
     expect(countLiveHazards(hazards)).toBe(8);
     expect(collectLiveHazards({ uids: [], latestByNode: {}, poleStateMap: {} })).toEqual([]);
   });
+
+  it('surfaces fire and gas hazards from live environmental readings', () => {
+    const hazards = collectLiveHazards({
+      uids: [6, 7],
+      latestByNode: {
+        6: makePacket({ pole_id: 6, temperature: 61, fire_combustion_index: 80 }),
+        7: makePacket({ pole_id: 7, mq7: 55 })
+      },
+      poleStateMap: { 6: ok, 7: ok }
+    });
+    expect(hazards.map(({ id, poles }) => [id, poles])).toEqual([
+      ['fire', [6]],
+      ['gas', [7]]
+    ]);
+  });
 });
 
 describe('page addresses', () => {

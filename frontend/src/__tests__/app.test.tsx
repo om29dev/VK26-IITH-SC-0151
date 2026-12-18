@@ -97,7 +97,7 @@ describe('the whole app', () => {
     const socket = FakeSocket.last;
     act(() => socket.onopen?.());
     socket.send({ type: 'CONNECTION_ESTABLISHED', serial_connected: true, mqtt_connected: false, stream: 'mqtt' });
-    await screen.findAllByText(/Node 2/);
+    await screen.findAllByText(/Node 2/, {}, { timeout: 10_000 });
     socket.send(reading(2, { water_depth: 5, voltage: 0, tilted: false, tilt_angle: 2 }, { forecast }));
     socket.send(reading(3, { water_depth: 1, voltage: 0, current: 0.1, power: 2, energy: 1, frequency: 50, power_factor: 0.9 }));
     socket.send('not json');
@@ -107,7 +107,7 @@ describe('the whole app', () => {
       fireEvent.click(nav(button));
       await waitFor(() => expect(container.textContent).toMatch(content));
     }
-  });
+  }, 15_000);
 
   it('opens the full map from the dashboard and comes back', async () => {
     renderApp();

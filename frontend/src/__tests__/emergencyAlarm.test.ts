@@ -46,6 +46,18 @@ describe('reduceEmergencies', () => {
     expect(Object.keys(state)).toEqual(['9:tilt']);
   });
 
+  it('latches a fire emergency and clears it only after sustained safe readings', () => {
+    let state = reduceEmergencies({}, [packet(100, { temperature: 62, fire_combustion_index: 80 })], 100);
+    expect(state['1:fire'].value).toBe(62);
+    state = reduceEmergencies(acknowledgeAll(state), [packet(101)], 101);
+    expect(state['1:fire'].signalLost).toBe(false);
+    expect(state['1:fire'].safeSince).toBeNull();
+    state = reduceEmergencies(state, [packet(102, { temperature: 40, fire_combustion_index: 10 })], 102);
+    expect(state['1:fire'].safeSince).toBe(102);
+    state = reduceEmergencies(state, [packet(102 + CLEAR_HOLD_SEC, { temperature: 40, fire_combustion_index: 10 })], 102 + CLEAR_HOLD_SEC);
+    expect(state['1:fire']).toBeUndefined();
+  });
+
   it('ignores water depth, which is a side alert', () => {
     expect(reduceEmergencies({}, [packet(100, { water_depth: 200 }), null, null], 100)).toEqual({});
   });

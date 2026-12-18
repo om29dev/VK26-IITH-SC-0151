@@ -34,6 +34,10 @@ describe('the wire format shared with the backend', () => {
       anomaly_score: 0.307,
       is_ml_anomaly: false
     });
+    expect(reading.temperature).toBeNull();
+    expect(reading.mq2).toBeNull();
+    expect(reading.tilt_angle).toBeNull();
+    expect(reading.fire_combustion_index).toBeNull();
     expect(reading.timestamp).toBeCloseTo(1797176461.408, 2);
     expect(reading.sensors?.tilt).toMatchObject({ val: 1, status: 'CONNECTED' });
   });

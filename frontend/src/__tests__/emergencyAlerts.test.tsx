@@ -74,6 +74,24 @@ describe('critical SOS dialog', () => {
     expect(screen.getByRole('button', { name: /Unmute alarm/ })).toBeTruthy();
   });
 
+  it('shows fire readings in the latched SOS dialog without inventing missing values', () => {
+    render(
+      <VoltageEmergencyModal
+        emergencies={[emergency(2, 'fire', 62)]}
+        onAcknowledge={vi.fn()}
+        audioMuted
+        onToggleMute={vi.fn()}
+        onNavigateToLocation={vi.fn()}
+        packets={{ 2: makePacket({ pole_id: 2, temperature: 62, mq7: 54, fire_combustion_index: 82 }) }}
+      />
+    );
+    const dialog = screen.getByRole('alertdialog', { name: /FIRE AND COMBUSTION HAZARD/ });
+    expect(dialog.textContent).toContain('FIRE / COMBUSTION SOS');
+    expect(dialog.textContent).toContain('62.0°C');
+    expect(dialog.textContent).toContain('54.0 ppm');
+    expect(dialog.textContent).toContain('Combustible gasNot Connected');
+  });
+
   it('renders nothing without an emergency', () => {
     const { container } = render(
       <VoltageEmergencyModal emergencies={[]} onAcknowledge={vi.fn()} audioMuted={false} onToggleMute={vi.fn()} onNavigateToLocation={vi.fn()} />
@@ -93,7 +111,7 @@ describe('pole down banner', () => {
         onOpenPole={onOpenPole}
       />
     );
-    expect(screen.getByRole('alert').textContent).toContain('Pole Down (Tilt Switch Triggered) on Node 2');
+    expect(screen.getByRole('alert').textContent).toContain('Pole Tilt Detected on Node 2');
     fireEvent.click(screen.getByRole('button', { name: 'View Node 2' }));
     expect(onOpenPole).toHaveBeenCalledWith(2);
   });
