@@ -1,0 +1,736 @@
+{
+  "model_name": "NIRIKSHA FloodCast",
+  "model_version": "floodcast-xgb-v2",
+  "estimator_class": "xgboost.XGBRegressor",
+  "single_horizon_conditioned_model": true,
+  "serialization_format": "xgboost_json",
+  "target_mode": "delta",
+  "trained_at_utc": "2026-12-13T10:42:43.853015+00:00",
+  "dataset": {
+    "name": "NYU FloodNet / FloodSense Street-Level Flood Depth",
+    "doi": "10.5281/zenodo.7245376",
+    "source_url": "https://zenodo.org/records/7245376",
+    "license": "CC BY 4.0",
+    "attribution": "Challagonda, P., Mydlarz, C., Henaff, E., & Silverman, A. (2022). FloodSense street sign mounted flood depth sensor [Data set]. Zenodo. https://doi.org/10.5281/zenodo.7245376 (CC BY 4.0).",
+    "preprocessing": {
+      "raw_csv_path": "C:\\NIRIKSHA\\backend\\data\\floodcast\\raw\\FloodNet-data-export.csv",
+      "processed_csv_path": "C:\\NIRIKSHA\\backend\\data\\floodcast\\processed\\floodnet_5min_resampled.csv",
+      "raw_rows_total": 6383119,
+      "valid_rows_total": 5604390,
+      "resampled_5m_rows": 1570820,
+      "deployment_count": 32,
+      "min_depth_cm": 0.0,
+      "max_depth_cm": 236.2,
+      "nonzero_5m_buckets": 58694,
+      "start_utc": "2020-10-05T04:00:00+00:00",
+      "end_utc": "2022-10-21T21:50:00+00:00",
+      "deployments": {
+        "asleep_apricot_bedbug": {
+          "raw_valid_observations": 105486,
+          "resampled_5m_buckets": 23168,
+          "start_utc": "2022-07-30T09:15:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 4.6,
+          "nonzero_buckets": 4
+        },
+        "boring_olive_stingray": {
+          "raw_valid_observations": 110070,
+          "resampled_5m_buckets": 31222,
+          "start_utc": "2022-06-11T09:15:00+00:00",
+          "end_utc": "2022-10-21T19:25:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 113.3,
+          "nonzero_buckets": 67
+        },
+        "daily_gentle_beetle": {
+          "raw_valid_observations": 141764,
+          "resampled_5m_buckets": 38115,
+          "start_utc": "2021-10-07T20:05:00+00:00",
+          "end_utc": "2022-10-21T21:40:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 119.1,
+          "nonzero_buckets": 534
+        },
+        "daily_happy_satyr": {
+          "raw_valid_observations": 268824,
+          "resampled_5m_buckets": 81009,
+          "start_utc": "2021-12-10T18:45:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 57.0,
+          "nonzero_buckets": 7857
+        },
+        "daily_mutual_gnat": {
+          "raw_valid_observations": 6840,
+          "resampled_5m_buckets": 5501,
+          "start_utc": "2022-02-15T17:20:00+00:00",
+          "end_utc": "2022-08-10T03:55:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 112.0,
+          "nonzero_buckets": 8
+        },
+        "daily_new_falcon": {
+          "raw_valid_observations": 557055,
+          "resampled_5m_buckets": 195752,
+          "start_utc": "2020-10-05T04:00:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 90.9,
+          "nonzero_buckets": 2306
+        },
+        "duly_pro_vervet": {
+          "raw_valid_observations": 683410,
+          "resampled_5m_buckets": 128006,
+          "start_utc": "2021-03-05T04:00:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 119.0,
+          "nonzero_buckets": 2483
+        },
+        "duly_star_bee": {
+          "raw_valid_observations": 155703,
+          "resampled_5m_buckets": 40930,
+          "start_utc": "2021-12-22T18:45:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 42.45,
+          "nonzero_buckets": 3
+        },
+        "early_still_frog": {
+          "raw_valid_observations": 140308,
+          "resampled_5m_buckets": 36210,
+          "start_utc": "2022-02-18T20:00:00+00:00",
+          "end_utc": "2022-07-28T16:55:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 230.6,
+          "nonzero_buckets": 2390
+        },
+        "easily_cosmic_slug": {
+          "raw_valid_observations": 166374,
+          "resampled_5m_buckets": 41082,
+          "start_utc": "2022-03-09T22:00:00+00:00",
+          "end_utc": "2022-10-19T13:40:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 50.0,
+          "nonzero_buckets": 27
+        },
+        "easily_dear_mouse": {
+          "raw_valid_observations": 660737,
+          "resampled_5m_buckets": 147740,
+          "start_utc": "2021-03-02T17:55:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 79.0,
+          "nonzero_buckets": 12312
+        },
+        "evenly_divine_dingo": {
+          "raw_valid_observations": 67243,
+          "resampled_5m_buckets": 26874,
+          "start_utc": "2022-02-18T20:00:00+00:00",
+          "end_utc": "2022-10-21T17:10:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 159.0,
+          "nonzero_buckets": 1057
+        },
+        "future_aqua_wildcat": {
+          "raw_valid_observations": 10154,
+          "resampled_5m_buckets": 6945,
+          "start_utc": "2022-08-09T15:50:00+00:00",
+          "end_utc": "2022-10-21T21:45:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 130.1,
+          "nonzero_buckets": 1222
+        },
+        "gladly_mint_snail": {
+          "raw_valid_observations": 239707,
+          "resampled_5m_buckets": 61859,
+          "start_utc": "2022-02-18T16:10:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 69.1,
+          "nonzero_buckets": 3
+        },
+        "handsome_violet_leech": {
+          "raw_valid_observations": 38978,
+          "resampled_5m_buckets": 9752,
+          "start_utc": "2022-06-11T09:15:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 0.0,
+          "nonzero_buckets": 0
+        },
+        "highly_equal_doe": {
+          "raw_valid_observations": 25086,
+          "resampled_5m_buckets": 5913,
+          "start_utc": "2021-10-07T21:25:00+00:00",
+          "end_utc": "2021-10-28T10:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 92.0,
+          "nonzero_buckets": 19
+        },
+        "jolly_tender_squid": {
+          "raw_valid_observations": 92897,
+          "resampled_5m_buckets": 25328,
+          "start_utc": "2022-02-18T20:20:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 12.45,
+          "nonzero_buckets": 9
+        },
+        "mainly_fond_boar": {
+          "raw_valid_observations": 694513,
+          "resampled_5m_buckets": 156120,
+          "start_utc": "2020-12-23T16:45:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 40.0,
+          "nonzero_buckets": 11446
+        },
+        "mainly_whole_slug": {
+          "raw_valid_observations": 65241,
+          "resampled_5m_buckets": 21036,
+          "start_utc": "2022-02-11T21:05:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 0.0,
+          "nonzero_buckets": 0
+        },
+        "mildly_calm_ibex": {
+          "raw_valid_observations": 138160,
+          "resampled_5m_buckets": 65865,
+          "start_utc": "2021-03-05T04:00:00+00:00",
+          "end_utc": "2022-03-03T06:20:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 31.5,
+          "nonzero_buckets": 2765
+        },
+        "openly_driven_tarpon": {
+          "raw_valid_observations": 106625,
+          "resampled_5m_buckets": 27841,
+          "start_utc": "2022-02-18T20:00:00+00:00",
+          "end_utc": "2022-08-19T17:00:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 74.0,
+          "nonzero_buckets": 28
+        },
+        "overly_heroic_squid": {
+          "raw_valid_observations": 122383,
+          "resampled_5m_buckets": 25943,
+          "start_utc": "2021-12-14T15:40:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 21.0,
+          "nonzero_buckets": 337
+        },
+        "really_vocal_puma": {
+          "raw_valid_observations": 57263,
+          "resampled_5m_buckets": 32286,
+          "start_utc": "2021-10-08T23:10:00+00:00",
+          "end_utc": "2022-06-04T09:15:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 19.0,
+          "nonzero_buckets": 69
+        },
+        "simply_pet_joey": {
+          "raw_valid_observations": 73556,
+          "resampled_5m_buckets": 21515,
+          "start_utc": "2021-12-13T23:05:00+00:00",
+          "end_utc": "2022-03-31T23:35:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 156.0,
+          "nonzero_buckets": 3009
+        },
+        "slowly_fast_sawfly": {
+          "raw_valid_observations": 270422,
+          "resampled_5m_buckets": 63284,
+          "start_utc": "2022-02-11T18:45:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 68.0,
+          "nonzero_buckets": 15
+        },
+        "tired_red_monkey": {
+          "raw_valid_observations": 10622,
+          "resampled_5m_buckets": 4658,
+          "start_utc": "2022-10-04T09:15:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 63.7,
+          "nonzero_buckets": 1310
+        },
+        "total_moccasin_dolphin": {
+          "raw_valid_observations": 89944,
+          "resampled_5m_buckets": 25273,
+          "start_utc": "2022-06-11T09:15:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 236.2,
+          "nonzero_buckets": 110
+        },
+        "ugliest_cyan_elephant": {
+          "raw_valid_observations": 37362,
+          "resampled_5m_buckets": 22998,
+          "start_utc": "2022-07-30T09:15:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 61.9,
+          "nonzero_buckets": 3838
+        },
+        "vastly_saving_whale": {
+          "raw_valid_observations": 144830,
+          "resampled_5m_buckets": 37737,
+          "start_utc": "2022-02-18T20:00:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 157.35,
+          "nonzero_buckets": 4
+        },
+        "weekly_fair_dove": {
+          "raw_valid_observations": 129930,
+          "resampled_5m_buckets": 43911,
+          "start_utc": "2022-02-11T18:45:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 110.0,
+          "nonzero_buckets": 4384
+        },
+        "weekly_poetic_guinea": {
+          "raw_valid_observations": 156438,
+          "resampled_5m_buckets": 80482,
+          "start_utc": "2021-07-16T04:00:00+00:00",
+          "end_utc": "2022-10-21T21:50:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 160.0,
+          "nonzero_buckets": 700
+        },
+        "widely_proud_lizard": {
+          "raw_valid_observations": 36465,
+          "resampled_5m_buckets": 36465,
+          "start_utc": "2021-07-16T04:00:00+00:00",
+          "end_utc": "2021-12-10T20:20:00+00:00",
+          "min_depth_cm": 0.0,
+          "max_depth_cm": 97.8,
+          "nonzero_buckets": 378
+        }
+      }
+    }
+  },
+  "feature_names": [
+    "current_depth_cm",
+    "depth_lag_5m",
+    "depth_lag_10m",
+    "depth_lag_15m",
+    "depth_lag_30m",
+    "rolling_mean_15m",
+    "rolling_mean_30m",
+    "rolling_max_15m",
+    "rolling_std_15m",
+    "rise_rate_5m",
+    "rise_rate_15m",
+    "rise_acceleration",
+    "depth_lag_20m",
+    "depth_lag_25m",
+    "rolling_min_30m",
+    "rolling_max_30m",
+    "rise_rate_10m",
+    "rise_rate_30m",
+    "wet_buckets_30m",
+    "last_obs_cm",
+    "max_obs_cm",
+    "forecast_horizon_minutes"
+  ],
+  "horizons_minutes": [
+    5,
+    10,
+    15
+  ],
+  "hyperparameters": {
+    "n_estimators": 600,
+    "learning_rate": 0.03,
+    "max_depth": 5,
+    "min_child_weight": 30,
+    "subsample": 0.8,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.5,
+    "reg_lambda": 2.0,
+    "objective": "reg:pseudohubererror",
+    "huber_slope": 3.0,
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "splits": {
+    "purge_gap_minutes": 45,
+    "train_rows": 1267639,
+    "val_rows": 734363,
+    "chrono_test_rows": 1126441,
+    "held_out_test_rows": 606360,
+    "train_deployments": [
+      "daily_gentle_beetle",
+      "daily_happy_satyr",
+      "daily_new_falcon",
+      "duly_pro_vervet",
+      "easily_cosmic_slug",
+      "easily_dear_mouse",
+      "evenly_divine_dingo",
+      "gladly_mint_snail",
+      "jolly_tender_squid",
+      "mainly_whole_slug",
+      "mildly_calm_ibex",
+      "openly_driven_tarpon",
+      "overly_heroic_squid",
+      "really_vocal_puma",
+      "simply_pet_joey",
+      "slowly_fast_sawfly",
+      "vastly_saving_whale",
+      "weekly_fair_dove",
+      "weekly_poetic_guinea",
+      "widely_proud_lizard"
+    ],
+    "held_out_deployments": [
+      "daily_mutual_gnat",
+      "duly_star_bee",
+      "early_still_frog",
+      "highly_equal_doe",
+      "mainly_fond_boar",
+      "tired_red_monkey",
+      "total_moccasin_dolphin"
+    ],
+    "train_period": {
+      "start_utc": "2020-10-05T04:30:00+00:00",
+      "end_utc": "2022-03-11T21:15:00+00:00"
+    },
+    "val_period": {
+      "start_utc": "2022-03-11T22:10:00+00:00",
+      "end_utc": "2022-07-01T21:25:00+00:00"
+    },
+    "chrono_test_period": {
+      "start_utc": "2022-07-01T22:20:00+00:00",
+      "end_utc": "2022-10-21T21:45:00+00:00"
+    }
+  },
+  "valid_domain_bounds": {
+    "min_depth_cm": 0.0,
+    "max_depth_cm": 155.5,
+    "p999_depth_cm": 85.0,
+    "max_abs_rise_rate_5m_cm_per_min": 21.3
+  },
+  "validation_metrics": {
+    "5m": {
+      "xgboost": {
+        "mae_cm": 0.0655,
+        "rmse_cm": 1.2318,
+        "samples": 244834
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.038,
+        "rmse_cm": 1.0779,
+        "samples": 244834
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.0559,
+        "rmse_cm": 1.502,
+        "samples": 244834
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 1.4546,
+          "rmse_cm": 5.8663,
+          "samples": 7104
+        },
+        "persistence_baseline": {
+          "mae_cm": 1.3094,
+          "rmse_cm": 6.3278,
+          "samples": 7104
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 1.927,
+          "rmse_cm": 8.8175,
+          "samples": 7104
+        }
+      }
+    },
+    "10m": {
+      "xgboost": {
+        "mae_cm": 0.081,
+        "rmse_cm": 1.4876,
+        "samples": 244797
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.0543,
+        "rmse_cm": 1.3588,
+        "samples": 244797
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.0903,
+        "rmse_cm": 2.3508,
+        "samples": 244797
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 1.8848,
+          "rmse_cm": 7.3017,
+          "samples": 7285
+        },
+        "persistence_baseline": {
+          "mae_cm": 1.8243,
+          "rmse_cm": 7.8766,
+          "samples": 7285
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 3.0349,
+          "rmse_cm": 13.6271,
+          "samples": 7285
+        }
+      }
+    },
+    "15m": {
+      "xgboost": {
+        "mae_cm": 0.0908,
+        "rmse_cm": 1.5969,
+        "samples": 244732
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.0672,
+        "rmse_cm": 1.5332,
+        "samples": 244732
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.1189,
+        "rmse_cm": 3.1306,
+        "samples": 244732
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 2.1728,
+          "rmse_cm": 7.9112,
+          "samples": 7415
+        },
+        "persistence_baseline": {
+          "mae_cm": 2.2192,
+          "rmse_cm": 8.8084,
+          "samples": 7415
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 3.9254,
+          "rmse_cm": 17.9855,
+          "samples": 7415
+        }
+      }
+    }
+  },
+  "chronological_test_metrics": {
+    "5m": {
+      "xgboost": {
+        "mae_cm": 0.0771,
+        "rmse_cm": 1.268,
+        "samples": 375540
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.0407,
+        "rmse_cm": 1.1638,
+        "samples": 375540
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.056,
+        "rmse_cm": 1.6668,
+        "samples": 375540
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 1.1945,
+          "rmse_cm": 5.3232,
+          "samples": 13016
+        },
+        "persistence_baseline": {
+          "mae_cm": 1.1744,
+          "rmse_cm": 6.2512,
+          "samples": 13016
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 1.6168,
+          "rmse_cm": 8.9529,
+          "samples": 13016
+        }
+      }
+    },
+    "10m": {
+      "xgboost": {
+        "mae_cm": 0.0935,
+        "rmse_cm": 1.483,
+        "samples": 375522
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.0565,
+        "rmse_cm": 1.3424,
+        "samples": 375522
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.088,
+        "rmse_cm": 2.4061,
+        "samples": 375522
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 1.5719,
+          "rmse_cm": 6.3768,
+          "samples": 13350
+        },
+        "persistence_baseline": {
+          "mae_cm": 1.5889,
+          "rmse_cm": 7.1198,
+          "samples": 13350
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 2.4747,
+          "rmse_cm": 12.7613,
+          "samples": 13350
+        }
+      }
+    },
+    "15m": {
+      "xgboost": {
+        "mae_cm": 0.1075,
+        "rmse_cm": 1.6524,
+        "samples": 375379
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.0703,
+        "rmse_cm": 1.5267,
+        "samples": 375379
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.1194,
+        "rmse_cm": 3.2078,
+        "samples": 375379
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 1.9193,
+          "rmse_cm": 7.332,
+          "samples": 13595
+        },
+        "persistence_baseline": {
+          "mae_cm": 1.9409,
+          "rmse_cm": 8.0221,
+          "samples": 13595
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 3.297,
+          "rmse_cm": 16.8557,
+          "samples": 13595
+        }
+      }
+    }
+  },
+  "held_out_deployment_metrics": {
+    "5m": {
+      "xgboost": {
+        "mae_cm": 0.2263,
+        "rmse_cm": 2.5607,
+        "samples": 202137
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.1159,
+        "rmse_cm": 2.3031,
+        "samples": 202137
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.1646,
+        "rmse_cm": 3.1315,
+        "samples": 202137
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 1.7506,
+          "rmse_cm": 7.6961,
+          "samples": 13980
+        },
+        "persistence_baseline": {
+          "mae_cm": 1.6752,
+          "rmse_cm": 8.7574,
+          "samples": 13980
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 2.3804,
+          "rmse_cm": 11.9076,
+          "samples": 13980
+        }
+      }
+    },
+    "10m": {
+      "xgboost": {
+        "mae_cm": 0.2768,
+        "rmse_cm": 3.067,
+        "samples": 202094
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.1636,
+        "rmse_cm": 2.8411,
+        "samples": 202094
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.2773,
+        "rmse_cm": 4.8842,
+        "samples": 202094
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 2.3105,
+          "rmse_cm": 9.4742,
+          "samples": 14442
+        },
+        "persistence_baseline": {
+          "mae_cm": 2.2897,
+          "rmse_cm": 10.6281,
+          "samples": 14442
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 3.8798,
+          "rmse_cm": 18.2707,
+          "samples": 14442
+        }
+      }
+    },
+    "15m": {
+      "xgboost": {
+        "mae_cm": 0.3038,
+        "rmse_cm": 3.2957,
+        "samples": 202129
+      },
+      "persistence_baseline": {
+        "mae_cm": 0.1944,
+        "rmse_cm": 3.1067,
+        "samples": 202129
+      },
+      "rate_of_rise_baseline": {
+        "mae_cm": 0.3668,
+        "rmse_cm": 6.4437,
+        "samples": 202129
+      },
+      "wet_events_only": {
+        "xgboost": {
+          "mae_cm": 2.6412,
+          "rmse_cm": 10.3196,
+          "samples": 14739
+        },
+        "persistence_baseline": {
+          "mae_cm": 2.6655,
+          "rmse_cm": 11.505,
+          "samples": 14739
+        },
+        "rate_of_rise_baseline": {
+          "mae_cm": 5.03,
+          "rmse_cm": 23.8626,
+          "samples": 14739
+        }
+      }
+    }
+  },
+  "known_limitations": [
+    "Trained on New York City FloodNet street-sign ultrasonic deployments, not physical NIRIKSHA ESP32 deployments; local field validation is required.",
+    "FloodNet contains flood-depth observations only and contains zero electrical leakage or electrocution labels.",
+    "Zero-inflated street flood history means dry periods dominate aggregate MAE/RMSE; wet-event subset metrics are reported separately for transparency.",
+    "Predictions beyond valid_domain_bounds are flagged as OUT_OF_DOMAIN rather than silently extrapolated."
+  ]
+}

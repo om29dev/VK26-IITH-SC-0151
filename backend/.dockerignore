@@ -1,0 +1,10 @@
+.venv
+.env
+.env.*
+!.env.example
+__pycache__
+tests
+data
+lambdas
+.pytest_cache
+.coverage

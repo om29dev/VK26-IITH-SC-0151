@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "type": "telemetry",
+  "node": {
+    "id": 2,
+    "uid": 1,
+    "name": "Node 2",
+    "network": 1,
+    "role": "relay",
+    "hardware_id": null
+  },
+  "sequence": 202,
+  "recorded_at": "2026-12-13T15:41:01.408Z",
+  "source": "SERIAL:COM3",
+  "status": "NORMAL",
+  "sensors": {
+    "tilted": {
+      "value": false,
+      "unit": null,
+      "status": "CONNECTED"
+    },
+    "water_depth": {
+      "value": 4.5,
+      "unit": "cm",
+      "status": "CONNECTED"
+    },
+    "distance": {
+      "value": null,
+      "unit": "cm",
+      "status": "NOT_CONNECTED"
+    },
+    "rise_rate": {
+      "value": null,
+      "unit": "cm/min",
+      "status": "NOT_CONNECTED"
+    },
+    "us_quality": {
+      "value": null,
+      "unit": "%",
+      "status": "NOT_CONNECTED"
+    },
+    "voltage": {
+      "value": 0.0,
+      "unit": "V",
+      "status": "CONNECTED"
+    },
+    "spikes_rejected": {
+      "value": null,
+      "unit": "count",
+      "status": "NOT_CONNECTED"
+    },
+    "battery_pct": {
+      "value": null,
+      "unit": "%",
+      "status": "NOT_CONNECTED"
+    },
+    "battery_v": {
+      "value": null,
+      "unit": "V",
+      "status": "NOT_CONNECTED"
+    }
+  },
+  "analysis": {
+    "anomaly_score": 0.307,
+    "is_anomaly": false,
+    "electrocution_risk_index": null
+  }
+}

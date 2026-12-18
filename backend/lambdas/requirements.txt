@@ -1,0 +1,6 @@
+# Lambda packages: backend/app is bundled next to lambdas/, so the API's runtime dependencies apply too
+-r ../requirements.txt
+# WebAuthn assertion checks in the Cognito custom-challenge triggers
+webauthn>=2.5
+# Per-node filter state and packet fan-out (ElastiCache Valkey)
+valkey>=6.1

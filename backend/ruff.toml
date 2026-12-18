@@ -1,0 +1,13 @@
+line-length = 165
+target-version = "py312"
+extend-exclude = ["models", "data"]
+
+[lint]
+select = ["E", "F", "W", "B"]
+
+[lint.per-file-ignores]
+# Scripts add the backend directory to the path before importing the app
+"scripts/init_postgres.py" = ["E402"]
+# Environment variables must be set before the app is imported
+"tests/conftest.py" = ["E402"]
+"tests/e2e_server.py" = ["E402"]

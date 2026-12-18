@@ -1,0 +1,17 @@
+{
+  "requires_local_calibration": true,
+  "note": "Site-specific flood escalation thresholds around electrical infrastructure must be calibrated to local pole foundation, conduit junction box, and curb geometry.",
+  "pole_thresholds_cm": {
+    "1": null,
+    "2": null,
+    "3": null,
+    "12": null,
+    "13": null,
+    "14": null,
+    "16": null,
+    "17": null,
+    "18": null,
+    "19": null,
+    "20": null
+  }
+}

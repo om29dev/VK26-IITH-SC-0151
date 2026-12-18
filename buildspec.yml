@@ -1,0 +1,14 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+      nodejs: 22
+    commands:
+      - cd infra && npm ci && pip install -r requirements.txt
+  build:
+    commands:
+      - cd "$CODEBUILD_SRC_DIR/infra"
+      - eval $(aws configure export-credentials --format env)
+      - npx cdk deploy --all --require-approval never -c bundle_id=nano_3_1
