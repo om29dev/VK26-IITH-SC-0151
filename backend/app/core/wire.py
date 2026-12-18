@@ -8,18 +8,50 @@ whether it is connected, so a missing reading is never shown as zero.
 import datetime
 from typing import Any, Dict, Optional
 
-from app.core.hazards import is_tilted, VOLTAGE_ALARM_V
+from app.core.hazards import (
+    FIRE_TEMPERATURE_ALARM_C,
+    FIRE_COMBUSTION_ALARM_INDEX,
+    HUMIDITY_WARNING_PCT,
+    MQ135_AIR_QUALITY_ALARM_PPM,
+    MQ136_H2S_ALARM_PPM,
+    MQ7_CO_ALARM_PPM,
+    TEMPERATURE_WARNING_C,
+    TILT_ALARM_DEG,
+    VOLTAGE_ALARM_V,
+    is_tilted,
+)
 from app.nodes import NodeRegistry, node_registry
 
 SCHEMA_VERSION = 1
 
 # wire name -> (internal key, unit)
 SENSOR_FIELDS = {
+    "temperature": ("temperature", "°C"),
+    "humidity": ("humidity", "%"),
     "water_depth": ("water_depth", "cm"),
     "distance": ("distance", "cm"),
     "rise_rate": ("rise_rate", "cm/min"),
     "us_quality": ("us_quality", "%"),
     "voltage": ("voltage", "V"),
+    "current_a": ("current_a", "A"),
+    "power": ("power", "W"),
+    "energy": ("energy", "kWh"),
+    "frequency": ("frequency", "Hz"),
+    "pf": ("pf", ""),
+    "mq2": ("mq2", "ppm"),
+    "mq7": ("mq7", "ppm"),
+    "mq135": ("mq135", "ppm"),
+    "mq136": ("mq136", "ppm"),
+    "accel_x": ("accel_x", "m/s²"),
+    "accel_y": ("accel_y", "m/s²"),
+    "accel_z": ("accel_z", "m/s²"),
+    "gyro_x": ("gyro_x", "°/s"),
+    "gyro_y": ("gyro_y", "°/s"),
+    "gyro_z": ("gyro_z", "°/s"),
+    "pitch": ("pitch", "°"),
+    "roll": ("roll", "°"),
+    "tilt_angle": ("tilt_angle", "°"),
+    "mpu_temperature": ("mpu_temperature", "°C"),
     "spikes_rejected": ("spikes_rejected", "count"),
     "battery_pct": ("battery_pct", "%"),
     "battery_v": ("battery_v", "V"),
@@ -37,9 +69,29 @@ def iso_utc(timestamp: float) -> str:
 
 def hazard_status(packet: Dict[str, Any]) -> str:
     voltage = packet.get("voltage")
-    if (voltage is not None and voltage > VOLTAGE_ALARM_V) or is_tilted(packet):
+    temperature = packet.get("temperature")
+    fire_index = packet.get("fire_combustion_index")
+    carbon_monoxide = packet.get("mq7")
+    temperature_warning = temperature is not None and temperature > TEMPERATURE_WARNING_C
+    humidity_warning = packet.get("humidity") is not None and packet["humidity"] > HUMIDITY_WARNING_PCT
+    gas_warning = any(
+        value is not None and value > limit
+        for value, limit in (
+            (packet.get("mq135"), MQ135_AIR_QUALITY_ALARM_PPM),
+            (packet.get("mq136"), MQ136_H2S_ALARM_PPM),
+        )
+    )
+    tilt_angle = packet.get("tilt_angle")
+    if (
+        (voltage is not None and voltage > VOLTAGE_ALARM_V)
+        or is_tilted(packet)
+        or (tilt_angle is not None and tilt_angle >= TILT_ALARM_DEG)
+        or (temperature is not None and temperature >= FIRE_TEMPERATURE_ALARM_C)
+        or (fire_index is not None and fire_index >= FIRE_COMBUSTION_ALARM_INDEX)
+        or (carbon_monoxide is not None and carbon_monoxide > MQ7_CO_ALARM_PPM)
+    ):
         return "CRITICAL"
-    return "WARNING" if packet.get("is_ml_anomaly") else "NORMAL"
+    return "WARNING" if packet.get("is_ml_anomaly") or temperature_warning or humidity_warning or gas_warning else "NORMAL"
 
 
 _STATUS_RANK = {"NORMAL": 0, "WARNING": 1, "CRITICAL": 2}
@@ -88,6 +140,7 @@ def to_wire(packet: Dict[str, Any], registry: NodeRegistry = node_registry) -> D
             "anomaly_score": packet.get("anomaly_score"),
             "is_anomaly": bool(packet.get("is_ml_anomaly")),
             "electrocution_risk_index": packet.get("electrocution_risk_index"),
+            "fire_combustion_index": packet.get("fire_combustion_index"),
         },
     }
     if packet.get("flood_forecast"):

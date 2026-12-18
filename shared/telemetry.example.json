@@ -19,6 +19,16 @@
       "unit": null,
       "status": "CONNECTED"
     },
+    "temperature": {
+      "value": null,
+      "unit": "°C",
+      "status": "NOT_CONNECTED"
+    },
+    "humidity": {
+      "value": null,
+      "unit": "%",
+      "status": "NOT_CONNECTED"
+    },
     "water_depth": {
       "value": 4.5,
       "unit": "cm",
@@ -44,6 +54,101 @@
       "unit": "V",
       "status": "CONNECTED"
     },
+    "current_a": {
+      "value": null,
+      "unit": "A",
+      "status": "NOT_CONNECTED"
+    },
+    "power": {
+      "value": null,
+      "unit": "W",
+      "status": "NOT_CONNECTED"
+    },
+    "energy": {
+      "value": null,
+      "unit": "kWh",
+      "status": "NOT_CONNECTED"
+    },
+    "frequency": {
+      "value": null,
+      "unit": "Hz",
+      "status": "NOT_CONNECTED"
+    },
+    "pf": {
+      "value": null,
+      "unit": "",
+      "status": "NOT_CONNECTED"
+    },
+    "mq2": {
+      "value": null,
+      "unit": "ppm",
+      "status": "NOT_CONNECTED"
+    },
+    "mq7": {
+      "value": null,
+      "unit": "ppm",
+      "status": "NOT_CONNECTED"
+    },
+    "mq135": {
+      "value": null,
+      "unit": "ppm",
+      "status": "NOT_CONNECTED"
+    },
+    "mq136": {
+      "value": null,
+      "unit": "ppm",
+      "status": "NOT_CONNECTED"
+    },
+    "accel_x": {
+      "value": null,
+      "unit": "m/s²",
+      "status": "NOT_CONNECTED"
+    },
+    "accel_y": {
+      "value": null,
+      "unit": "m/s²",
+      "status": "NOT_CONNECTED"
+    },
+    "accel_z": {
+      "value": null,
+      "unit": "m/s²",
+      "status": "NOT_CONNECTED"
+    },
+    "gyro_x": {
+      "value": null,
+      "unit": "°/s",
+      "status": "NOT_CONNECTED"
+    },
+    "gyro_y": {
+      "value": null,
+      "unit": "°/s",
+      "status": "NOT_CONNECTED"
+    },
+    "gyro_z": {
+      "value": null,
+      "unit": "°/s",
+      "status": "NOT_CONNECTED"
+    },
+    "pitch": {
+      "value": null,
+      "unit": "°",
+      "status": "NOT_CONNECTED"
+    },
+    "roll": {
+      "value": null,
+      "unit": "°",
+      "status": "NOT_CONNECTED"
+    },
+    "tilt_angle": {
+      "value": null,
+      "unit": "°",
+      "status": "NOT_CONNECTED"
+    },
+    "mpu_temperature": {
+      "value": null,
+      "unit": "°C",
+      "status": "NOT_CONNECTED"
+    },
     "spikes_rejected": {
       "value": null,
       "unit": "count",
@@ -63,6 +168,7 @@
   "analysis": {
     "anomaly_score": 0.307,
     "is_anomaly": false,
-    "electrocution_risk_index": null
+    "electrocution_risk_index": null,
+    "fire_combustion_index": null
   }
 }

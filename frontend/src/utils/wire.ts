@@ -24,7 +24,12 @@ export interface WireTelemetry {
   source: string;
   status: string;
   sensors: Record<string, WireReading>;
-  analysis: { anomaly_score: number | null; is_anomaly: boolean; electrocution_risk_index?: number | null };
+  analysis: {
+    anomaly_score: number | null;
+    is_anomaly: boolean;
+    electrocution_risk_index?: number | null;
+    fire_combustion_index?: number | null;
+  };
   forecast?: WebSocketFloodForecast;
   gateway?: WireGatewayHealth;
   device_alert?: {
@@ -69,6 +74,27 @@ export function fromWire(doc: WireTelemetry): TelemetryPacket {
     rise_rate: read('rise_rate'),
     us_quality: read('us_quality'),
     voltage: read('voltage'),
+    temperature: read('temperature'),
+    humidity: read('humidity'),
+    current_a: read('current_a'),
+    power: read('power'),
+    energy: read('energy'),
+    frequency: read('frequency'),
+    pf: read('pf'),
+    mq2: read('mq2'),
+    mq7: read('mq7'),
+    mq135: read('mq135'),
+    mq136: read('mq136'),
+    accel_x: read('accel_x'),
+    accel_y: read('accel_y'),
+    accel_z: read('accel_z'),
+    gyro_x: read('gyro_x'),
+    gyro_y: read('gyro_y'),
+    gyro_z: read('gyro_z'),
+    pitch: read('pitch'),
+    roll: read('roll'),
+    tilt_angle: read('tilt_angle'),
+    mpu_temperature: read('mpu_temperature'),
     spikes_rejected: read('spikes_rejected'),
     battery_pct: read('battery_pct'),
     battery_v: read('battery_v'),
@@ -83,6 +109,7 @@ export function fromWire(doc: WireTelemetry): TelemetryPacket {
     anomaly_score: doc.analysis.anomaly_score,
     is_ml_anomaly: doc.analysis.is_anomaly,
     electrocution_risk_index: doc.analysis.electrocution_risk_index ?? undefined,
+    fire_combustion_index: doc.analysis.fire_combustion_index ?? null,
     flood_forecast: doc.forecast,
     sensors,
     status: doc.status,
