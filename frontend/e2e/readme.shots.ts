@@ -57,9 +57,10 @@ test('dashboard walkthrough screenshots', async ({ page, context }) => {
 
   // Clicks only roughly place the nodes; set them exactly on the poles along the road
   const { nodes } = (await (await page.request.get(`${API}/api/nodes`)).json()) as { nodes: { uid: number; number: number }[] };
+  const sensors = ['water_depth', 'voltage', 'tilt_switch', 'battery', 'dht11', 'mq2', 'mq7', 'mq135', 'mq136', 'pzem', 'imu'];
   for (const node of nodes) {
     const spot = ROAD[node.number - 1];
-    expect((await page.request.patch(`${API}/api/nodes/${node.uid}`, { data: spot })).ok()).toBeTruthy();
+    expect((await page.request.patch(`${API}/api/nodes/${node.uid}`, { data: { ...spot, sensors } })).ok()).toBeTruthy();
   }
   await page.reload();
   // Site Setup keeps the operator's view, so fit all 6 mesh nodes into view
@@ -105,6 +106,15 @@ test('dashboard walkthrough screenshots', async ({ page, context }) => {
   }
 
   await page.goto('/');
+  await scenario(page, 'fire');
+  const fireAlarm = page.getByRole('alertdialog', { name: /FIRE AND COMBUSTION HAZARD/ });
+  await expect(fireAlarm).toBeVisible();
+  await shoot(page, 'fire-sos');
+  await fireAlarm.getByRole('button', { name: 'Acknowledge & dismiss SOS' }).click();
+  await expect(fireAlarm).toBeHidden();
+  await scenario(page, 'normal');
+
+  await page.goto('/');
   await scenario(page, 'electrocution');
   const alarm = page.getByRole('alertdialog');
   await expect(alarm).toBeVisible();
@@ -122,7 +132,7 @@ test('dashboard walkthrough screenshots', async ({ page, context }) => {
   await shoot(page, 'pole-down');
   await page.keyboard.press('Escape');
   await expect(alarm).toBeHidden();
-  await expect(page.getByText(/Pole Down \(Tilt Switch Triggered\)/)).toBeVisible();
+  await expect(page.getByText(/Pole Tilt Detected on Node/)).toBeVisible();
   await shoot(page, 'pole-down-banner');
   await scenario(page, 'normal');
 });

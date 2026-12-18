@@ -21,7 +21,7 @@ export default defineConfig({
     {
       command: `"${python}" ../backend/tests/e2e_server.py`,
       url: `http://127.0.0.1:${API_PORT}/api/nodes`,
-      env: { E2E_PORT: String(API_PORT), E2E_DB_NAME: 'niriksha_shots_e2e' },
+      env: { E2E_PORT: String(API_PORT), E2E_DB_NAME: process.env.E2E_DB_NAME ?? 'niriksha_shots_e2e' },
       reuseExistingServer: false,
       timeout: 120_000
     },
