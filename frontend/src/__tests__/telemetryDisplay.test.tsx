@@ -92,8 +92,8 @@ describe('telemetry sensor display', () => {
 
     const row = screen.getByText('#1').closest('tr');
     if (!(row instanceof HTMLTableRowElement)) throw new Error('History row was not rendered');
-    expect(row.textContent).toContain('Temp 22.0°C / RH 55%');
-    expect(row.textContent).toContain('MQ2 8.0 ppm / MQ7 Not Connected');
+    expect(row.textContent).toContain('T 22.0°C\nRH 55%');
+    expect(row.textContent).toContain('MQ2 8.0 ppm\nMQ7 Not Connected');
     expect(row.textContent).toContain('12.0°');
     expect(row.textContent).toContain('0.0%');
     expect(row.textContent).toContain('Not Connected');

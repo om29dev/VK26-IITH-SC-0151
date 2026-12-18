@@ -53,7 +53,7 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
   const formatReading = (value: number | null, unit: string, digits = 1) =>
     value === null ? 'Not Connected' : `${value.toFixed(digits)}${unit}`;
   const formatGroup = (packet: TelemetryPacket, values: Array<[string, keyof TelemetryPacket, string, number?]>) =>
-    values.map(([label, key, unit, digits = 1]) => `${label} ${formatReading(reading(packet, key), unit, digits)}`).join(' / ');
+    values.map(([label, key, unit, digits = 1]) => `${label} ${formatReading(reading(packet, key), unit, digits)}`).join('\n');
 
   const renderSortHeader = (label: string, column: SortColumn, align: 'left' | 'right' = 'left') => {
     const isSorted = sortColumn === column;
@@ -70,7 +70,7 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
 
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+      <table style={{ width: '100%', minWidth: '1650px', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
         <thead>
           <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #f1f5f9' }}>
             {renderSortHeader('Seq / Timestamp', 'seq')}
@@ -83,11 +83,9 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
             {renderSortHeader('Echo Conf.', 'us_quality')}
             {renderSortHeader('Battery', 'battery_pct')}
             {renderSortHeader('Spikes', 'spikes_rejected')}
-            <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 600 }}>Temperature / Humidity</th>
-            <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 600 }}>Gas readings</th>
-            <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 600 }}>Electrical readings</th>
-            <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 600 }}>Tilt angle</th>
-            <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 600 }}>Fire index</th>
+            <th style={{ padding: '12px 8px', color: '#475569', fontWeight: 600 }}>Environment / Gas</th>
+            <th style={{ padding: '12px 8px', color: '#475569', fontWeight: 600 }}>Electrical</th>
+            <th style={{ padding: '12px 8px', color: '#475569', fontWeight: 600 }}>Tilt / Fire</th>
             {renderSortHeader('ML Anomaly', 'anomaly_score')}
             <th style={{ padding: '12px 16px', textAlign: 'right', color: '#475569', fontWeight: '600' }}>
               Payload
@@ -97,13 +95,13 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={17} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+              <td colSpan={15} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
                 Loading telemetry records
               </td>
             </tr>
           ) : records.length === 0 ? (
             <tr>
-              <td colSpan={17} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+              <td colSpan={15} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
                 {searchQuery ? `No telemetry records matched "${searchQuery}".` : 'No telemetry records available.'}
               </td>
             </tr>
@@ -188,17 +186,28 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
                       {formatReading(reading(r, 'spikes_rejected'), '', 0)}
                     </span>
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    {formatGroup(r, [['Temp', 'temperature', '°C'], ['RH', 'humidity', '%', 0]])}
+                  <td style={{ padding: '8px', whiteSpace: 'pre-line', fontSize: '11px' }}>
+                    {formatGroup(r, [
+                      ['T', 'temperature', '°C'],
+                      ['RH', 'humidity', '%', 0],
+                      ['MQ2', 'mq2', ' ppm'],
+                      ['MQ7', 'mq7', ' ppm'],
+                      ['MQ135', 'mq135', ' ppm'],
+                      ['MQ136', 'mq136', ' ppm']
+                    ])}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    {formatGroup(r, [['MQ2', 'mq2', ' ppm'], ['MQ7', 'mq7', ' ppm'], ['MQ135', 'mq135', ' ppm'], ['MQ136', 'mq136', ' ppm']])}
+                  <td style={{ padding: '8px', whiteSpace: 'pre-line', fontSize: '11px' }}>
+                    {formatGroup(r, [
+                      ['A', 'current_a', ' A', 2],
+                      ['W', 'power', ' W'],
+                      ['kWh', 'energy', '', 2],
+                      ['Hz', 'frequency', ''],
+                      ['PF', 'pf', '', 2]
+                    ])}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    {formatGroup(r, [['Current', 'current_a', ' A', 2], ['Power', 'power', ' W'], ['Energy', 'energy', ' kWh', 2], ['Frequency', 'frequency', ' Hz'], ['PF', 'pf', '', 2]])}
+                  <td style={{ padding: '8px', whiteSpace: 'pre-line', fontSize: '11px' }}>
+                    {formatGroup(r, [['Tilt', 'tilt_angle', '°'], ['Fire', 'fire_combustion_index', '%']])}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>{formatReading(angle, '°')}</td>
-                  <td style={{ padding: '12px 16px' }}>{formatReading(reading(r, 'fire_combustion_index'), '%')}</td>
                   <td style={{ padding: '12px 16px' }}>
                     {r.anomaly_score !== null && r.anomaly_score !== undefined ? (
                       <span style={{ fontSize: '11px', fontWeight: r.is_ml_anomaly ? '700' : '500', color: r.is_ml_anomaly ? '#dc2626' : '#475569' }}>
