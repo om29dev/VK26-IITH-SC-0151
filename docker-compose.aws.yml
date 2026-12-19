@@ -1,0 +1,73 @@
+# Deployed behind CloudFront on a Lightsail micro_3_1 instance ($7/mo).
+# Only port 80 is exposed on the host; Nginx rejects requests without the
+# CloudFront origin-verify header, and CloudFront terminates viewer HTTPS.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    mem_limit: 256m
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30", "-c", "work_mem=4MB"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      MQTT_ENABLED: "false"
+      REDIS_ENABLED: "false"
+    volumes:
+      - app_data:/srv/backend/data
+    mem_limit: 700m
+    memswap_limit: 1400m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  edge:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    environment:
+      ORIGIN_VERIFY_SECRET: ${ORIGIN_VERIFY_SECRET}
+      NGINX_ENVSUBST_FILTER: "^ORIGIN_VERIFY_SECRET$"
+    ports:
+      - "80:80"
+    volumes:
+      - ./deploy/aws/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      - backend
+
+volumes:
+  pg_data:
+  app_data:
