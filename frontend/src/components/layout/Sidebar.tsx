@@ -1,24 +1,12 @@
-import React, { useSyncExternalStore } from 'react';
-import {
-  Home,
-  Radio,
-  ArrowLeftRight,
-  TriangleAlert,
-  History,
-  FileText,
-  Settings,
-  Map,
-  Wrench,
-  ChevronsLeft,
-  ChevronsRight,
-  RefreshCw
-} from 'lucide-react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { ChevronsLeft, ChevronsRight, RefreshCw, Search } from 'lucide-react';
 import { Link } from 'react-router';
 import type { PoleId } from '../../types/telemetry';
 import { VIEW_PATH, type ActiveView } from '../../routes';
 import { CampusArt, NirikshaShield } from '../brand/BrandArt';
 import { OPERATOR } from '../../constants/operator';
-import { colors } from '../../theme/tokens';
+import { CommandPalette } from './CommandPalette';
+import { NAV_SECTIONS } from './navSections';
 
 export type { ActiveView };
 
@@ -36,18 +24,6 @@ interface SidebarProps {
   onRefresh?: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: ActiveView; label: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number }> }> = [
-  { id: 'dashboard', label: 'Dashboard', icon: Home },
-  { id: 'fleet', label: 'Fleet Nodes', icon: Radio },
-  { id: 'map', label: 'Live Map', icon: Map },
-  { id: 'compare', label: 'Node Comparison', icon: ArrowLeftRight },
-  { id: 'alerts', label: 'Alerts', icon: TriangleAlert },
-  { id: 'history', label: 'Telemetry History', icon: History },
-  { id: 'reports', label: 'Reports', icon: FileText },
-  { id: 'setup', label: 'Site Setup', icon: Wrench },
-  { id: 'settings', label: 'Settings', icon: Settings }
-];
-
 /** Matches the narrow-window breakpoint in niriksha.css. */
 const NARROW_QUERY = '(max-width: 900px)';
 
@@ -58,12 +34,16 @@ const subscribeNarrow = (onChange: () => void) => {
 };
 const isNarrow = () => window.matchMedia?.(NARROW_QUERY).matches ?? false;
 
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+
 const formatUpdated = (epochSeconds: number): string => {
   const d = new Date(epochSeconds * 1000);
   const date = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   const time = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   return `${date}, ${time}`;
 };
+
+type Tone = 'ok' | 'warn' | 'bad';
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeView,
@@ -77,19 +57,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
   lastUpdated = null,
   onRefresh
 }) => {
-  const [refreshing, setRefreshing] = React.useState<boolean>(false);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow);
   const collapsed = userCollapsed || narrow;
-  const alertCount = unresolvedAlertsCount;
-  const offlineCount = offlinePoles.length;
 
-  const live = !wsConnected
-    ? { label: 'Backend Offline', dot: colors.critical, fg: '#be123c', title: 'The dashboard cannot reach the backend.' }
+  const live: { label: string; tone: Tone; title?: string } = !wsConnected
+    ? { label: 'Backend Offline', tone: 'bad', title: 'The dashboard cannot reach the backend.' }
     : databaseOk === false
-      ? { label: 'Database Offline', dot: colors.critical, fg: '#be123c', title: 'PostgreSQL is not connected: readings are not stored and the alert log cannot be read.' }
+      ? { label: 'Database Offline', tone: 'bad', title: 'PostgreSQL is not connected: readings are not stored and the alert log cannot be read.' }
       : telemetryFlowing
-        ? { label: 'Live System', dot: colors.normal, fg: '#15803d', title: undefined }
-        : { label: 'Awaiting Telemetry', dot: colors.warning, fg: '#b45309', title: undefined };
+        ? { label: 'Live System', tone: 'ok' }
+        : { label: 'Awaiting Telemetry', tone: 'warn' };
+  const updatedText = lastUpdated ? `Updated ${formatUpdated(lastUpdated)}` : 'No telemetry received';
+
+  // Ctrl K (Cmd K on a Mac) opens the page search from anywhere
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const handleRefresh = async () => {
     if (!onRefresh) return;
@@ -101,155 +93,139 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  const badgeFor = (id: ActiveView): { count: number; tone: Tone; label: string } | null => {
+    if (id === 'alerts' && unresolvedAlertsCount > 0) {
+      return { count: unresolvedAlertsCount, tone: 'bad', label: `${unresolvedAlertsCount} open logged alerts` };
+    }
+    if (id === 'fleet' && offlinePoles.length > 0) {
+      return { count: offlinePoles.length, tone: 'warn', label: `${offlinePoles.length} nodes offline` };
+    }
+    return null;
+  };
+
   return (
     <aside className={`nk-sidebar${collapsed ? ' nk-sidebar--collapsed' : ''}`} aria-label="Primary navigation">
-      {/* Brand */}
-      <div
-        className="nk-sidebar__brand"
-        style={{
-          display: 'flex',
-          flexDirection: collapsed ? 'column' : 'row',
-          alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'space-between',
-          gap: '10px'
-        }}
-      >
-        <div className="nk-sidebar__brand-copy">
-          <NirikshaShield size={collapsed ? 34 : 36} />
-          {!collapsed && (
-            <div style={{ minWidth: 0 }}>
-              <div className="nk-sidebar__title">
-                NIRIKSHA
-              </div>
-              <div className="nk-sidebar__subtitle">
-                FIELD MONITORING
-              </div>
-            </div>
-          )}
-        </div>
-        {!narrow && <button
-          type="button"
-          className="nk-icon-btn nk-sidebar__toggle"
-          onClick={() => setCollapsed(!collapsed)}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          style={{
-            flexShrink: 0,
-            width: collapsed ? '32px' : '26px'
-          }}
-        >
-          {collapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
-        </button>}
+      <div className="nk-sb-brand">
+        <NirikshaShield size={collapsed ? 32 : 34} />
+        {!collapsed && (
+          <div className="nk-sb-brand__text">
+            <div className="nk-sb-brand__name">NIRIKSHA</div>
+            <div className="nk-sb-brand__sub">FIELD MONITORING</div>
+          </div>
+        )}
+        {!narrow && (
+          <button
+            type="button"
+            className="nk-sb-collapse"
+            onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <ChevronsRight size={16} strokeWidth={1.75} /> : <ChevronsLeft size={16} strokeWidth={1.75} />}
+          </button>
+        )}
       </div>
 
-      <div className="nk-sidebar__divider" />
+      <button
+        type="button"
+        className="nk-sb-search"
+        onClick={() => setPaletteOpen(true)}
+        title={collapsed ? `Search pages (${IS_MAC ? 'Cmd' : 'Ctrl'} K)` : undefined}
+        aria-label="Search pages"
+        aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'}
+      >
+        <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+        {!collapsed && (
+          <>
+            <span className="nk-sb-search__text">Search</span>
+            <span className="nk-sb-keys" aria-hidden="true">
+              <kbd>{IS_MAC ? 'Cmd' : 'Ctrl'}</kbd>
+              <kbd>K</kbd>
+            </span>
+          </>
+        )}
+      </button>
 
-      {/* Navigation */}
-      <nav>
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive = activeView === id;
-          const badge = id === 'alerts' ? alertCount : id === 'fleet' ? offlineCount : 0;
-          const badgeColor = id === 'alerts' ? '#ef4444' : '#f59e0b';
-          return (
-            <Link
-              key={id}
-              to={VIEW_PATH[id]}
-              className={`nk-nav-item${isActive ? ' nk-nav-item--active' : ''}`}
-              title={collapsed ? label : undefined}
-              aria-label={collapsed ? label : undefined}
-              aria-current={isActive ? 'page' : undefined}
-            >
-              <Icon size={21} strokeWidth={isActive ? 2.2 : 1.9} />
-              {!collapsed && <span className="nk-sidebar__nav-label">{label}</span>}
-              {badge > 0 && (
-                <span
-                  aria-label={id === 'alerts' ? `${badge} open logged alerts` : `${badge} nodes offline`}
-                  title={id === 'fleet' ? `${badge} node(s) offline` : undefined}
-                  style={{
-                    position: collapsed ? 'absolute' : 'static',
-                    top: '6px',
-                    right: '14px',
-                    minWidth: collapsed ? '16px' : '22px',
-                    height: collapsed ? '16px' : '22px',
-                    padding: collapsed ? '0 4px' : '0 6px',
-                    borderRadius: '9999px',
-                    backgroundColor: badgeColor,
-                    color: '#ffffff',
-                    fontSize: collapsed ? '10px' : '12px',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
+      <nav className="nk-sb-nav">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.title} className="nk-sb-section">
+            {collapsed ? (
+              <div className="nk-sb-rule" aria-hidden="true" />
+            ) : (
+              <div className="nk-sb-label">{section.title}</div>
+            )}
+            {section.items.map(({ id, label, icon: Icon }) => {
+              const isActive = activeView === id;
+              const badge = badgeFor(id);
+              return (
+                <Link
+                  key={id}
+                  to={VIEW_PATH[id]}
+                  className={`nk-nav-item${isActive ? ' nk-nav-item--active' : ''}`}
+                  title={collapsed ? (badge ? `${label}: ${badge.label}` : label) : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  aria-current={isActive ? 'page' : undefined}
                 >
-                  {badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
+                  <span className="nk-sb-icon">
+                    <Icon size={18} strokeWidth={isActive ? 2 : 1.75} />
+                  </span>
+                  {!collapsed && <span className="nk-sb-text">{label}</span>}
+                  {badge && (
+                    <span
+                      className={`nk-sb-badge nk-sb-badge--${badge.tone}${collapsed ? ' nk-sb-badge--dot' : ''}`}
+                      aria-label={badge.label}
+                    >
+                      {collapsed ? '' : badge.count}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {!collapsed && (OPERATOR.team || OPERATOR.institute) && (
-        <div className="nk-sidebar__team-wrap">
-          <div className="nk-sidebar__team">
-            <div className="nk-sidebar__team-copy">
-              <div className="nk-sidebar__team-name">{OPERATOR.team}</div>
-              <div className="nk-sidebar__team-institute">{OPERATOR.institute}</div>
-            </div>
-            <CampusArt />
+        <div className="nk-sb-operator">
+          <div className="nk-sb-operator__text">
+            <div className="nk-sb-operator__team">{OPERATOR.team}</div>
+            <div className="nk-sb-operator__institute">{OPERATOR.institute}</div>
           </div>
+          <CampusArt />
         </div>
       )}
 
-      <div
-        className={`nk-sidebar__footer${collapsed ? ' nk-sidebar__footer--collapsed' : ''}`}
-      >
+      <div className="nk-sb-foot">
         {collapsed ? (
           <span
             role="status"
             aria-label={live.label}
-            title={`${live.label} - Last Updated: ${lastUpdated ? formatUpdated(lastUpdated) : 'No telemetry received'}`}
-            className="nk-sidebar__status-dot"
-            style={{ backgroundColor: live.dot, boxShadow: `0 0 0 3px ${live.dot}33` }}
+            title={`${live.label} - ${updatedText}`}
+            className={`nk-sb-dot nk-sb-dot--${live.tone}`}
           />
         ) : (
-          <div className="nk-sidebar__live">
-            <div className="nk-sidebar__live-row">
-              <span
-                role="status"
-                title={live.title}
-                className="nk-sidebar__live-label"
-                style={{ color: live.fg }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="nk-sidebar__status-dot"
-                  style={{ backgroundColor: live.dot, boxShadow: `0 0 0 3px ${live.dot}33` }}
-                />
+          <div className="nk-sb-status">
+            <div className="nk-sb-status__row">
+              <span role="status" title={live.title} className={`nk-sb-status__label nk-sb-status__label--${live.tone}`}>
+                <span aria-hidden="true" className={`nk-sb-dot nk-sb-dot--${live.tone}`} />
                 {live.label}
               </span>
               {onRefresh && (
-                <button
-                  type="button"
-                  className="nk-icon-btn nk-sidebar__refresh"
-                  onClick={handleRefresh}
-                  title="Refresh data"
-                  aria-label="Refresh data"
-                >
-                  <RefreshCw size={13} style={{ animation: refreshing ? 'nk-spin 0.8s linear infinite' : undefined }} />
+                <button type="button" className="nk-sb-refresh" onClick={handleRefresh} title="Refresh data" aria-label="Refresh data">
+                  <RefreshCw size={14} strokeWidth={1.75} className={refreshing ? 'nk-spin' : undefined} />
                 </button>
               )}
             </div>
-            <div
-              className="nk-sidebar__updated"
-              title={`Last Updated: ${lastUpdated ? formatUpdated(lastUpdated) : 'No telemetry received'}`}
-            >
-              {lastUpdated ? `Updated ${formatUpdated(lastUpdated)}` : 'No telemetry received'}
+            <div className="nk-sb-status__time" title={updatedText}>
+              {updatedText}
             </div>
           </div>
         )}
       </div>
+
+      {paletteOpen && (
+        <CommandPalette onClose={() => setPaletteOpen(false)} sections={NAV_SECTIONS} activeView={activeView} />
+      )}
     </aside>
   );
 };
