@@ -200,7 +200,12 @@ jobs:
           arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@2.0.17
-          arduino-cli lib install "Painless Mesh" AsyncTCP ESPAsyncWebServer PubSubClient ArduinoJson PZEM004Tv30 "DHT sensor library"
+          # Keep the async libraries on the API used by the read-only gateway sketch.
+          # ESPAsyncWebServer 1.2.3 is not in the Arduino index anymore; install the
+          # last compatible me-no-dev snapshot that still provides the old API.
+          arduino-cli lib install "Painless Mesh" "AsyncTCP@1.1.1" PubSubClient ArduinoJson PZEM004Tv30 "DHT sensor library"
+          curl -L -o ESPAsyncWebServer.zip https://github.com/me-no-dev/ESPAsyncWebServer/archive/ad3741d159f9cfd50c567e81b67f3bef1dc6d89f.zip
+          unzip -q ESPAsyncWebServer.zip -d "$HOME/Arduino/libraries"
 
       # Compile only: the sketches are never edited or uploaded
       - name: Compile every sketch
