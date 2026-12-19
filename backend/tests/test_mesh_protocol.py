@@ -114,3 +114,26 @@ def test_pole_down_scenario_targets_imu_only_nodes():
     packet = mesh.packet(node)
 
     assert packet["accel_z"] < 8.0
+
+
+def test_showcase_scenario_populates_every_sensor_telemetry_card():
+    sensors = [
+        "water_depth", "voltage", "tilt_switch", "battery", "dht11", "mq2",
+        "mq7", "mq135", "mq136", "pzem", "imu",
+    ]
+    node = Node(uid=7, number=7, name="Showcase relay", sensors=sensors)
+    registry = NodeRegistry()
+    registry.load([node], [])
+    mesh = FakeMesh(registry)
+    mesh.scenario = "showcase"
+
+    packet = normalize_mesh_packet(mesh.packet(node), source="SERIAL:fake")
+    apply_capabilities(packet, sensors)
+
+    card_fields = (
+        "water_depth", "distance", "rise_rate", "us_quality", "voltage",
+        "temperature", "humidity", "mq2", "mq7", "mq135", "mq136",
+        "tilt_angle", "current_a", "power", "energy", "frequency", "pf",
+        "is_upright", "spikes_rejected", "battery_pct", "battery_v", "uptime_s",
+    )
+    assert all(packet[field] is not None for field in card_fields)

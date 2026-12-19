@@ -6,7 +6,7 @@ from typing import Any, Dict, Optional
 
 from app.nodes import Node, NodeRegistry
 
-SCENARIOS = ("normal", "flood", "electrocution", "pole_down", "fire")
+SCENARIOS = ("normal", "showcase", "flood", "electrocution", "pole_down", "fire")
 
 
 class FakeMesh:
@@ -26,7 +26,10 @@ class FakeMesh:
     def packet(self, node: Node) -> Dict[str, Any]:
         uid, sensors = node.uid, node.sensors
         phase = self.tick * 0.25 + uid * 1.1
+        showcase = self.scenario == "showcase"
         packet: Dict[str, Any] = {"node_uid": uid, "pole_id": uid, "timestamp": time.time()}
+        if showcase:
+            packet.update(spikes_rejected=self.tick % 3, uptime_s=3600 + self.tick * 0.5)
         fallen = self.scenario == "pole_down" and uid in (self.target("tilt_switch"), self.target("imu"))
         fire_emergency = self.scenario == "fire" and uid == self.target("dht11")
 
@@ -51,6 +54,12 @@ class FakeMesh:
             elif live_wire:
                 depth = 24.0 + 8.0 * abs(math.sin(phase * 0.4))
             packet["water_depth"] = round(max(0.0, depth), 2)
+            if showcase:
+                packet.update(
+                    distance=round(70.0 + 4.0 * math.sin(phase), 2),
+                    rise_rate=round(0.2 * math.cos(phase), 2),
+                    us_quality=round(94.0 + 4.0 * abs(math.sin(phase)), 1),
+                )
 
         voltage = 230.0 + 6.0 * math.sin(phase) if live_wire else 0.0
         if "voltage" in sensors or "power_meter" in sensors:
@@ -69,6 +78,8 @@ class FakeMesh:
                 frequency=50.0,
                 pf=0.96,
             )
+        if showcase and "battery" in sensors:
+            packet.update(battery_v=3.92, battery_pct=84.0)
         if "dht11" in sensors:
             temperature = 24.0 + 1.5 * math.sin(phase * 0.3)
             humidity = 58.0 + 6.0 * math.sin(phase * 0.2)

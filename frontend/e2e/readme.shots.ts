@@ -69,6 +69,7 @@ test('dashboard walkthrough screenshots', async ({ page, context }) => {
 
   await page.goto('/');
   await expect(page.getByRole('status').filter({ hasText: 'Live System' })).toBeVisible();
+  await scenario(page, 'showcase');
   await page.waitForTimeout(8_000);
   await shoot(page, 'dashboard');
 
