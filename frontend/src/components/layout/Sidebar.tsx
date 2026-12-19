@@ -84,12 +84,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const offlineCount = offlinePoles.length;
 
   const live = !wsConnected
-    ? { label: 'Backend Offline', dot: colors.critical, bg: 'rgba(225, 29, 72, 0.18)', fg: '#fecdd3', title: 'The dashboard cannot reach the backend.' }
+    ? { label: 'Backend Offline', dot: colors.critical, fg: '#be123c', title: 'The dashboard cannot reach the backend.' }
     : databaseOk === false
-      ? { label: 'Database Offline', dot: colors.critical, bg: 'rgba(225, 29, 72, 0.18)', fg: '#fecdd3', title: 'PostgreSQL is not connected: readings are not stored and the alert log cannot be read.' }
+      ? { label: 'Database Offline', dot: colors.critical, fg: '#be123c', title: 'PostgreSQL is not connected: readings are not stored and the alert log cannot be read.' }
       : telemetryFlowing
-        ? { label: 'Live System', dot: '#22c55e', bg: 'rgba(34, 197, 94, 0.18)', fg: '#bbf7d0', title: undefined }
-        : { label: 'Awaiting Telemetry', dot: colors.warning, bg: 'rgba(245, 158, 11, 0.18)', fg: '#fde68a', title: undefined };
+        ? { label: 'Live System', dot: colors.normal, fg: '#15803d', title: undefined }
+        : { label: 'Awaiting Telemetry', dot: colors.warning, fg: '#b45309', title: undefined };
 
   const handleRefresh = async () => {
     if (!onRefresh) return;
@@ -105,23 +105,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className={`nk-sidebar${collapsed ? ' nk-sidebar--collapsed' : ''}`} aria-label="Primary navigation">
       {/* Brand */}
       <div
+        className="nk-sidebar__brand"
         style={{
           display: 'flex',
           flexDirection: collapsed ? 'column' : 'row',
           alignItems: 'center',
           justifyContent: collapsed ? 'center' : 'space-between',
-          gap: collapsed ? '10px' : '10px',
-          padding: collapsed ? '16px 0 12px' : '16px 14px 14px'
+          gap: '10px'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+        <div className="nk-sidebar__brand-copy">
           <NirikshaShield size={collapsed ? 34 : 36} />
           {!collapsed && (
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '19px', fontWeight: 800, letterSpacing: '0.02em', lineHeight: 1.15, whiteSpace: 'nowrap' }}>
+              <div className="nk-sidebar__title">
                 NIRIKSHA
               </div>
-              <div style={{ fontSize: '11px', fontWeight: 500, color: 'rgba(226, 236, 248, 0.85)', marginTop: '2px', whiteSpace: 'nowrap' }}>
+              <div className="nk-sidebar__subtitle">
                 FIELD MONITORING
               </div>
             </div>
@@ -129,27 +129,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         {!narrow && <button
           type="button"
-          className="nk-icon-btn"
+          className="nk-icon-btn nk-sidebar__toggle"
           onClick={() => setCollapsed(!collapsed)}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           style={{
             flexShrink: 0,
-            width: collapsed ? '32px' : '26px',
-            height: '24px',
-            borderRadius: '8px',
-            color: 'rgba(226, 236, 248, 0.7)',
-            background: 'rgba(255, 255, 255, 0.06)'
+            width: collapsed ? '32px' : '26px'
           }}
         >
           {collapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
         </button>}
       </div>
 
-      <div style={{ height: '1px', margin: '0 18px 14px', background: 'linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.35), transparent)' }} />
+      <div className="nk-sidebar__divider" />
 
       {/* Navigation */}
-      <nav style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+      <nav>
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeView === id;
           const badge = id === 'alerts' ? alertCount : id === 'fleet' ? offlineCount : 0;
@@ -164,7 +160,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               aria-current={isActive ? 'page' : undefined}
             >
               <Icon size={21} strokeWidth={isActive ? 2.2 : 1.9} />
-              {!collapsed && <span style={{ flex: 1, whiteSpace: 'nowrap' }}>{label}</span>}
+              {!collapsed && <span className="nk-sidebar__nav-label">{label}</span>}
               {badge > 0 && (
                 <span
                   aria-label={id === 'alerts' ? `${badge} open logged alerts` : `${badge} nodes offline`}
@@ -195,19 +191,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {!collapsed && (OPERATOR.team || OPERATOR.institute) && (
-        <div style={{ padding: '12px 14px 0' }}>
-          <div
-            style={{
-              padding: '14px 16px',
-              borderRadius: '12px',
-              background: 'linear-gradient(160deg, #1a3c63 0%, #12304f 100%)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.25)'
-            }}
-          >
-            <div style={{ padding: '14px 16px 4px' }}>
-              <div style={{ fontSize: '15px', fontWeight: 700 }}>{OPERATOR.team}</div>
-              <div style={{ fontSize: '12px', color: 'rgba(226, 236, 248, 0.8)', marginTop: '2px' }}>{OPERATOR.institute}</div>
+        <div className="nk-sidebar__team-wrap">
+          <div className="nk-sidebar__team">
+            <div className="nk-sidebar__team-copy">
+              <div className="nk-sidebar__team-name">{OPERATOR.team}</div>
+              <div className="nk-sidebar__team-institute">{OPERATOR.institute}</div>
             </div>
             <CampusArt />
           </div>
@@ -215,96 +203,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <div
-        style={{
-          padding: collapsed ? '12px 8px 16px' : '10px 14px 14px',
-          marginTop: '6px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: collapsed ? 'center' : 'stretch',
-          gap: '8px'
-        }}
+        className={`nk-sidebar__footer${collapsed ? ' nk-sidebar__footer--collapsed' : ''}`}
       >
         {collapsed ? (
           <span
             role="status"
             aria-label={live.label}
             title={`${live.label} - Last Updated: ${lastUpdated ? formatUpdated(lastUpdated) : 'No telemetry received'}`}
-            style={{
-              width: '12px',
-              height: '12px',
-              borderRadius: '50%',
-              backgroundColor: live.dot,
-              boxShadow: `0 0 0 3px ${live.dot}33`
-            }}
+            className="nk-sidebar__status-dot"
+            style={{ backgroundColor: live.dot, boxShadow: `0 0 0 3px ${live.dot}33` }}
           />
         ) : (
-          <div
-            style={{
-              padding: '10px 12px',
-              borderRadius: '10px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.09)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div className="nk-sidebar__live">
+            <div className="nk-sidebar__live-row">
               <span
                 role="status"
                 title={live.title}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: live.fg,
-                  whiteSpace: 'nowrap'
-                }}
+                className="nk-sidebar__live-label"
+                style={{ color: live.fg }}
               >
                 <span
                   aria-hidden="true"
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    backgroundColor: live.dot,
-                    boxShadow: `0 0 0 3px ${live.dot}33`,
-                    flexShrink: 0
-                  }}
+                  className="nk-sidebar__status-dot"
+                  style={{ backgroundColor: live.dot, boxShadow: `0 0 0 3px ${live.dot}33` }}
                 />
                 {live.label}
               </span>
               {onRefresh && (
                 <button
                   type="button"
-                  className="nk-icon-btn"
+                  className="nk-icon-btn nk-sidebar__refresh"
                   onClick={handleRefresh}
                   title="Refresh data"
                   aria-label="Refresh data"
-                  style={{
-                    width: '24px',
-                    height: '24px',
-                    borderRadius: '6px',
-                    color: 'rgba(226, 236, 248, 0.78)',
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    flexShrink: 0
-                  }}
                 >
                   <RefreshCw size={13} style={{ animation: refreshing ? 'nk-spin 0.8s linear infinite' : undefined }} />
                 </button>
               )}
             </div>
             <div
-              style={{
-                fontSize: '11px',
-                lineHeight: 1.35,
-                color: 'rgba(203, 213, 225, 0.78)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis'
-              }}
+              className="nk-sidebar__updated"
               title={`Last Updated: ${lastUpdated ? formatUpdated(lastUpdated) : 'No telemetry received'}`}
             >
               {lastUpdated ? `Updated ${formatUpdated(lastUpdated)}` : 'No telemetry received'}

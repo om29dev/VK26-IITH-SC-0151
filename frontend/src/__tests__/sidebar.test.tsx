@@ -11,6 +11,18 @@ describe('sidebar telemetry status', () => {
     offlinePoles: []
   };
 
+  it('marks the active page and exposes the collapse action', () => {
+    render(
+      <MemoryRouter>
+        <Sidebar {...baseProps} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(baseProps.setCollapsed).toHaveBeenCalledWith(true);
+  });
+
   it('shows link states, last updated, and triggers refresh', async () => {
     const onRefresh = vi.fn();
     const view = render(

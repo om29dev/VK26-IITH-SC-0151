@@ -23,7 +23,7 @@
 
 /* ---------- Sidebar ---------- */
 .nk-sidebar {
-  width: 232px;
+  width: 248px;
   flex-shrink: 0;
   position: sticky;
   top: 0;
@@ -31,64 +31,93 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #0f2c4e 0%, #0b2240 55%, #0a1d37 100%);
-  color: #ffffff;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: 1px 0 12px rgba(15, 23, 42, 0.035);
+  color: #0f172a;
   user-select: none;
   transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
+}
+
+.nk-sidebar__brand {
+  min-height: 78px;
+  padding: 14px 14px 12px;
+}
+
+.nk-sidebar__brand-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nk-sidebar__title {
+  color: #0f172a;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.nk-sidebar__subtitle {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.nk-sidebar__toggle,
+.nk-sidebar__refresh {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+}
+
+.nk-sidebar__toggle {
+  height: 28px;
+  border-radius: 8px;
+}
+
+.nk-sidebar__refresh {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+
+.nk-sidebar__toggle:hover,
+.nk-sidebar__refresh:hover {
+  background: #f1f5f9;
+  color: #2563eb;
+}
+
+.nk-sidebar__divider {
+  height: 1px;
+  margin: 0 16px 12px;
+  background: #e2e8f0;
 }
 
 .nk-sidebar--collapsed {
   width: 76px;
 }
 
-.nk-nav-item {
-  display: flex;
-  align-items: center;
-  position: relative;
-  gap: 16px;
-  height: 50px;
-  padding: 0 22px 0 28px;
-  border: none;
-  background: transparent;
-  color: rgba(226, 236, 248, 0.88);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+.nk-sidebar--collapsed .nk-sidebar__brand {
+  padding: 14px 0 12px;
 }
 
-.nk-nav-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
-}
-
-.nk-nav-item--active,
-.nk-nav-item--active:hover {
-  background: linear-gradient(90deg, #1d5f96 0%, #194f80 55%, rgba(24, 72, 122, 0.55) 100%);
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.nk-nav-item--active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: #38bdf8;
-}
-
-.nk-sidebar--collapsed .nk-nav-item {
-  justify-content: center;
-  padding: 0;
+.nk-sidebar--collapsed .nk-sidebar__divider {
+  margin-right: 12px;
+  margin-left: 12px;
 }
 
 .nk-sidebar nav {
+  flex: 1;
+  overflow: auto;
+  padding: 2px 10px;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -97,11 +126,154 @@
   display: none;
 }
 
+.nk-nav-item {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 12px;
+  height: 46px;
+  margin: 4px 0;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nk-nav-item:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.nk-nav-item--active,
+.nk-nav-item--active:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.nk-nav-item--active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #2563eb;
+}
+
+.nk-sidebar__nav-label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.nk-sidebar--collapsed .nk-nav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.nk-sidebar__team-wrap {
+  padding: 12px 12px 0;
+}
+
+.nk-sidebar__team {
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.nk-sidebar__team-copy {
+  padding: 2px 4px 4px;
+}
+
+.nk-sidebar__team-name {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nk-sidebar__team-institute {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.nk-sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 12px 14px;
+}
+
+.nk-sidebar__footer--collapsed {
+  align-items: center;
+  padding: 12px 8px 16px;
+}
+
+.nk-sidebar__live {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.nk-sidebar__live-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nk-sidebar__live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nk-sidebar__status-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.nk-sidebar__footer > .nk-sidebar__status-dot {
+  width: 12px;
+  height: 12px;
+}
+
+.nk-sidebar__updated {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .nk-nav-item:focus-visible,
 .nk-icon-btn:focus-visible,
 .nk-btn:focus-visible {
-  outline: 2px solid #38bdf8;
-  outline-offset: -2px;
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 /* ---------- Cards and grids ---------- */
