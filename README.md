@@ -6,6 +6,8 @@ NIRIKSHA is a locally hosted monitoring and early-warning platform for utility p
 
 The application is designed for local operation. Map tiles require an internet connection. Optional AWS-backed features such as Cognito sign-in, Bedrock assistant responses, and AWS-integrated deployment require their respective cloud configuration.
 
+Live interactive demo: https://om29dev.github.io/VK26-IITH-SC-0151/ (browser simulation preview with six hazard scenarios; no backend required).
+
 ## Screenshots
 
 Captured from the isolated browser walkthrough using test-only sensor boards.
