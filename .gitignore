@@ -85,5 +85,21 @@ infra/cdk.out/
 # Local copy of a third party repository
 /three-agent-skills/
 
-# Local firmware flash copies with secrets
+# Local firmware flash copies and board-specific builds with credentials
 *_flash/
+*_flash_*/
+
+# Officer mobile app, push notifications and incident dispatch (local only)
+/mobile/
+/backend/app/dispatch/
+/backend/app/notify/fcm.py
+/backend/app/notify/mobile_ws.py
+/backend/app/routers/incidents.py
+/backend/app/routers/mobile.py
+/backend/tests/test_dispatch.py
+/backend/tests/test_incident_api.py
+/frontend/src/api/incidents.ts
+/frontend/src/components/incidents/
+/frontend/src/components/settings/DispatchSettingsCards.tsx
+/frontend/src/components/views/DispatchView.tsx
+/frontend/src/hooks/useIncidents.ts
