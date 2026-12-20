@@ -18,6 +18,7 @@ import { nodeLabel, useNodes } from './state/nodes';
 import { fromWireList } from './utils/wire';
 import { apiFetch } from './api/client';
 import { NODE_PARAM, pathFor, viewForPath, type ActiveView } from './routes';
+import { getSimulationState, scenarioInfo, subscribeSimulationState } from './simulation/simEngine';
 
 // Each page is its own chunk, fetched the first time it is opened
 const DashboardOverview = lazy(() => import('./components/dashboard/overview/DashboardOverview').then((mod) => ({ default: mod.DashboardOverview })));
@@ -114,6 +115,20 @@ export default function App() {
     [uids, latestByNode, poleStateMap, thresholds, latchedVoltagePoles, latchedFirePoles]
   );
   const silentEmergencies = emergencies.filter((e) => e.acknowledged && e.signalLost);
+
+  // Demo mode: a new scenario starts from a clean slate instead of carrying a
+  // latched emergency from the previous one for the 30 second safety hold.
+  useEffect(() => {
+    if (import.meta.env.VITE_SIMULATION_MODE !== 'true') return;
+    let previous = getSimulationState().scenario;
+    return subscribeSimulationState((next) => {
+      if (next.scenario !== previous) {
+        previous = next.scenario;
+        resetEmergencies();
+        setActivePoleTab(scenarioInfo(next.scenario).poleId);
+      }
+    });
+  }, [resetEmergencies, setActivePoleTab]);
 
   const { startAlarm, stopAlarm } = useEmergencyAudio(audioMuted);
   const sirenOn = unacknowledged.length > 0 && !audioMuted;

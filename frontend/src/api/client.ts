@@ -56,7 +56,15 @@ interface RequestOptions extends RequestInit {
 /** Plain fetch against the backend. Does not throw on HTTP errors. */
 export function apiFetch(path: string, { query, json, ...init }: RequestOptions = {}): Promise<Response> {
   if (import.meta.env.VITE_SIMULATION_MODE === 'true') {
-    return handleSimulatedApi(path);
+    let parsed = json;
+    if (parsed === undefined && typeof init.body === 'string') {
+      try {
+        parsed = JSON.parse(init.body);
+      } catch {
+        parsed = undefined;
+      }
+    }
+    return handleSimulatedApi(path, { method: init.method, query, json: parsed });
   }
   // The session cookie has to travel to the backend, which may be on another port
   if (json === undefined) return fetch(apiUrl(path, query), { credentials: 'include', ...init });

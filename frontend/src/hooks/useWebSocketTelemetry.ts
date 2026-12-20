@@ -5,7 +5,7 @@ import { fromWire, fromWireList, isTelemetry } from '../utils/wire';
 import { fetchLayout, setLayout } from '../state/nodes';
 import { emitSettingsSync } from '../state/settingsSync';
 import { apiFetch, WS_URL } from '../api/client';
-import { subscribeSimTelemetry } from '../simulation/simEngine';
+import { subscribeSimAlerts, subscribeSimTelemetry } from '../simulation/simEngine';
 import type { LatestByNode } from './useHazardDetection';
 import type { AlertSocketEvent } from './useAlerts';
 
@@ -136,16 +136,30 @@ export function useWebSocketTelemetry(onWsMessage?: (data: AlertSocketEvent) => 
         setWsConnected(true);
         setSerialConnected(true);
         fetchLayout();
-        const unsub = subscribeSimTelemetry((batch) => {
+        const unsubTelemetry = subscribeSimTelemetry((batch) => {
           for (const reading of batch) {
             packetCountRef.current += 1;
             setLatestAny(reading);
             setLatestByNode((prev) => ({ ...prev, [reading.pole_id]: reading }));
+            if (reading.flood_forecast) {
+              const forecast = reading.flood_forecast;
+              setLatestForecastByPole((prev) => ({ ...prev, [reading.pole_id]: forecast }));
+            }
             historyRef.current = trimPerPole([...historyRef.current, reading], HISTORY_PER_POLE);
-            setTelemetryHistory(historyRef.current);
           }
+          window.requestAnimationFrame(() => {
+            setTelemetryHistory(historyRef.current);
+          });
         });
-        wsRef.current = { close: unsub } as unknown as WebSocket;
+        const unsubAlerts = subscribeSimAlerts((event) => {
+          if (onWsMessageRef.current) onWsMessageRef.current(event as AlertSocketEvent);
+        });
+        wsRef.current = {
+          close: () => {
+            unsubTelemetry();
+            unsubAlerts();
+          }
+        } as unknown as WebSocket;
         return;
       }
       const ws = new WebSocket(WS_URL);

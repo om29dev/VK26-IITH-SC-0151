@@ -1,0 +1,344 @@
+/* Public demo preview bar and scenario picker */
+
+.nk-simbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 31, 58, 0.06);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #334155;
+}
+
+.nk-simbar__intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nk-simbar__badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.nk-simbar__copy {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: #334155;
+}
+
+.nk-simbar__copy strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.nk-simbar__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nk-sim-select {
+  position: relative;
+}
+
+.nk-sim-select__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nk-sim-select__trigger:hover {
+  border-color: #94a3b8;
+}
+
+.nk-sim-select__trigger:focus-visible {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.nk-sim-select__value strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.nk-sim-select__chevron {
+  color: #64748b;
+  transition: transform 0.15s ease;
+}
+
+.nk-sim-select__chevron--open {
+  transform: rotate(180deg);
+}
+
+.nk-sim-dot {
+  flex-shrink: 0;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.nk-sim-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 430px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 18px 44px rgba(15, 31, 58, 0.18), 0 2px 6px rgba(15, 31, 58, 0.08);
+  z-index: 120;
+  animation: nk-sim-menu-in 0.12s ease-out;
+}
+
+@keyframes nk-sim-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nk-sim-menu__heading {
+  padding: 9px 12px 7px;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.nk-sim-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.nk-sim-option:hover {
+  background: #f8fafc;
+}
+
+.nk-sim-option--active {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.nk-sim-option--active:hover {
+  background: #eff6ff;
+}
+
+.nk-sim-option:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.nk-sim-option__dot {
+  margin-top: 5px;
+}
+
+.nk-sim-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nk-sim-option__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.nk-sim-option__title svg {
+  color: #2563eb;
+}
+
+.nk-sim-option__desc {
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.nk-sim-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nk-sim-status--running {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.nk-sim-status--running svg {
+  animation: nk-sim-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes nk-sim-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.nk-sim-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nk-sim-play:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.32);
+}
+
+.nk-sim-play:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.nk-sim-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.nk-sim-reset:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.nk-sim-reset:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1180px) {
+  .nk-simbar {
+    flex-wrap: wrap;
+  }
+
+  .nk-simbar__controls {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 720px) {
+  .nk-simbar {
+    padding: 8px 12px;
+  }
+
+  .nk-simbar__intro {
+    align-items: flex-start;
+  }
+
+  .nk-simbar__controls {
+    width: 100%;
+  }
+
+  .nk-sim-select {
+    flex: 1 1 100%;
+  }
+
+  .nk-sim-select__trigger {
+    width: 100%;
+  }
+
+  .nk-sim-menu {
+    left: 0;
+    right: auto;
+    width: 100%;
+  }
+
+  .nk-sim-play {
+    flex: 1;
+    justify-content: center;
+  }
+}

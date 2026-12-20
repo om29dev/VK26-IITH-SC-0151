@@ -3,6 +3,7 @@ import type { TelemetryPacket, PoleState } from '../types/telemetry';
 import { OFFLINE_AFTER_SEC, TILT_ALARM_DEG, VOLTAGE_ALARM_V } from '../constants/hazards';
 import { isTilted } from '../utils/tilt';
 import { useNodes } from '../state/nodes';
+import { isSimulationPaused } from '../simulation/simEngine';
 
 export type LatestByNode = Record<number, TelemetryPacket | null>;
 
@@ -39,7 +40,8 @@ export function useHazardDetection(latestByNode: LatestByNode, uids: number[]) {
       poleStateMap[id] = OFFLINE_STATE;
       continue;
     }
-    const secondsSince = Math.max(0, Math.round(currentTimeSec - bestTs));
+    // In the paused browser demo the last frame stays current instead of ageing out.
+    const secondsSince = isSimulationPaused() ? 0 : Math.max(0, Math.round(currentTimeSec - bestTs));
     const hasSensors = node ? node.sensors.length > 0 : true;
     poleStateMap[id] = {
       isDown: hasSensors && pkt

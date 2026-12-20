@@ -1,92 +1,136 @@
-import { useEffect, useState } from 'react';
-import { Play, Pause, RotateCcw, Radio } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Pause, Play, Radio, RotateCcw } from 'lucide-react';
 import {
+  SIMULATION_SCENARIOS,
   getSimulationState,
   pauseSimulation,
   resetSimulation,
+  scenarioInfo,
   setSimulationScenario,
   startSimulation,
   subscribeSimulationState,
-  type SimulationScenario,
-  type SimulationState,
+  type SimulationState
 } from '../../simulation/simEngine';
-
-const SCENARIO_LABELS: Record<SimulationScenario, string> = {
-  normal: 'Normal Operation',
-  flood: 'Monsoon Flood Surge',
-  voltage_leak: 'Voltage Leak & Electrocution Risk',
-  pole_tilt: 'Structural Tilt / Pole Collapse',
-};
+import './simulationBanner.css';
 
 export function SimulationBanner() {
   const [simState, setSimState] = useState<SimulationState>(() => getSimulationState());
-  const branchName = import.meta.env.VITE_SIMULATION_BRANCH || 'gh-pages';
+  const [menuOpen, setMenuOpen] = useState(false);
+  const selectRef = useRef<HTMLDivElement>(null);
+  const active = scenarioInfo(simState.scenario);
+
+  useEffect(() => subscribeSimulationState(setSimState), []);
 
   useEffect(() => {
-    return subscribeSimulationState(setSimState);
-  }, []);
+    if (!menuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (selectRef.current && !selectRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const chooseScenario = (id: SimulationState['scenario']) => {
+    setSimulationScenario(id);
+    setMenuOpen(false);
+  };
 
   return (
-    <div
-      role="region"
-      aria-label="Simulation controls"
-      className="w-full bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700 shadow-sm z-50"
-    >
-      <div className="flex items-center gap-2.5">
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold">
-          <Radio className="w-3.5 h-3.5" />
-          SIMULATED VERSION
-        </span>
-        <span className="text-slate-600">
-          Deployed on branch <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono">{branchName}</code> with in-browser simulated telemetry.
-        </span>
+    <div className="nk-simbar" role="region" aria-label="Simulation controls">
+      <div className="nk-simbar__intro">
+        <span className="nk-simbar__badge">DEMO PREVIEW</span>
+        <p className="nk-simbar__copy">
+          Interactive browser preview of <strong>NIRIKSHA</strong>. Live mesh simulation &amp; hazard heuristics.
+        </p>
       </div>
 
-      <div className="flex items-center gap-2">
-        <label htmlFor="sim-scenario-select" className="text-slate-600 font-medium">
-          Scenario:
-        </label>
-        <select
-          id="sim-scenario-select"
-          value={simState.scenario}
-          onChange={(e) => setSimulationScenario(e.target.value as SimulationScenario)}
-          className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600"
-        >
-          {(Object.keys(SCENARIO_LABELS) as SimulationScenario[]).map((key) => (
-            <option key={key} value={key}>
-              {SCENARIO_LABELS[key]}
-            </option>
-          ))}
-        </select>
+      <div className="nk-simbar__controls">
+        <div className="nk-sim-select" ref={selectRef}>
+          <button
+            type="button"
+            className="nk-sim-select__trigger"
+            aria-haspopup="listbox"
+            aria-expanded={menuOpen}
+            aria-controls="sim-scenario-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className="nk-sim-dot" style={{ backgroundColor: active.color }} aria-hidden="true" />
+            <span className="nk-sim-select__value">
+              Scenario: <strong>{active.label}</strong>
+            </span>
+            <ChevronDown size={16} className={menuOpen ? 'nk-sim-select__chevron nk-sim-select__chevron--open' : 'nk-sim-select__chevron'} aria-hidden="true" />
+          </button>
 
-        {simState.running ? (
-          <button
-            type="button"
-            onClick={pauseSimulation}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-slate-800 text-white font-medium hover:bg-slate-700 transition-colors"
-          >
-            <Pause className="w-3.5 h-3.5" />
-            Pause
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={startSimulation}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors"
-          >
-            <Play className="w-3.5 h-3.5" />
-            Start
-          </button>
-        )}
+          {menuOpen && (
+            <div id="sim-scenario-menu" className="nk-sim-menu" role="listbox" aria-label="Select hazard or sensor scenario">
+              <div className="nk-sim-menu__heading">SELECT HAZARD / SENSOR SCENARIO</div>
+              {SIMULATION_SCENARIOS.map((scenario) => {
+                const selected = scenario.id === simState.scenario;
+                return (
+                  <button
+                    key={scenario.id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={selected ? 'nk-sim-option nk-sim-option--active' : 'nk-sim-option'}
+                    onClick={() => chooseScenario(scenario.id)}
+                  >
+                    <span className="nk-sim-dot nk-sim-option__dot" style={{ backgroundColor: scenario.color }} aria-hidden="true" />
+                    <span className="nk-sim-option__text">
+                      <span className="nk-sim-option__title">
+                        {scenario.label}
+                        {selected && <Check size={15} aria-hidden="true" />}
+                      </span>
+                      <span className="nk-sim-option__desc">{scenario.description}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <span className={simState.running ? 'nk-sim-status nk-sim-status--running' : 'nk-sim-status'} role="status" aria-live="polite">
+          <Radio size={15} aria-hidden="true" />
+          {simState.running ? 'Simulation Running' : 'Simulation Paused'}
+        </span>
 
         <button
           type="button"
-          onClick={resetSimulation}
-          title="Reset simulation"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+          className="nk-sim-play"
+          onClick={() => {
+            if (simState.running) pauseSimulation();
+            else startSimulation();
+          }}
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Reset
+          {simState.running ? (
+            <>
+              <Pause size={15} fill="currentColor" aria-hidden="true" />
+              Pause Simulation
+            </>
+          ) : (
+            <>
+              <Play size={15} fill="currentColor" aria-hidden="true" />
+              Play Simulation
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className="nk-sim-reset"
+          title="Reset simulation"
+          aria-label="Reset simulation"
+          onClick={resetSimulation}
+        >
+          <RotateCcw size={15} aria-hidden="true" />
         </button>
       </div>
     </div>

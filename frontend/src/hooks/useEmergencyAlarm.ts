@@ -8,6 +8,7 @@ import {
   VOLTAGE_ALARM_V
 } from '../constants/hazards';
 import { readTilt } from '../utils/tilt';
+import { isSimulationPaused } from '../simulation/simEngine';
 import type { LatestByNode } from './useHazardDetection';
 
 export type EmergencyKind = 'voltage' | 'tilt' | 'fire';
@@ -55,7 +56,7 @@ export function reduceEmergencies(prev: Emergencies, packets: (TelemetryPacket |
   packets.forEach((pkt) => {
     if (!pkt) return;
     const poleId: PoleId = pkt.pole_id;
-    const fresh = nowSec - pkt.timestamp <= OFFLINE_AFTER_SEC;
+    const fresh = nowSec - pkt.timestamp <= OFFLINE_AFTER_SEC || isSimulationPaused();
 
     for (const kind of ['voltage', 'tilt', 'fire'] as const) {
       const key = `${poleId}:${kind}`;

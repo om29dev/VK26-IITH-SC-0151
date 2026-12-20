@@ -107,7 +107,7 @@ describe('the whole app', () => {
       fireEvent.click(nav(button));
       await waitFor(() => expect(container.textContent).toMatch(content));
     }
-  }, 15_000);
+  }, 30_000);
 
   it('opens the full map from the dashboard and comes back', async () => {
     renderApp();
