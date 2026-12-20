@@ -6,6 +6,16 @@ NIRIKSHA is a locally hosted monitoring and early-warning platform for utility p
 
 The application is designed for local operation. Map tiles require an internet connection. Optional AWS-backed features such as Cognito sign-in, Bedrock assistant responses, and AWS-integrated deployment require their respective cloud configuration.
 
+## Screenshots
+
+Captured from the isolated browser walkthrough using test-only sensor boards.
+
+| Dashboard | Fire SOS | Fleet |
+| :--- | :--- | :--- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Fire SOS](docs/screenshots/fire-sos.png) | ![Fleet](docs/screenshots/fleet.png) |
+
+Other views: [Site Setup](docs/screenshots/site-setup.png), [Live Map](docs/screenshots/map.png), [3D Inspection](docs/screenshots/inspection-3d.png), [Comparison](docs/screenshots/compare.png), [History](docs/screenshots/history.png), [Reports](docs/screenshots/reports.png), [Alerts](docs/screenshots/alerts.png), [Settings](docs/screenshots/settings.png), [Pole Down](docs/screenshots/pole-down.png).
+
 ## Contents
 
 - [What it monitors](#what-it-monitors)
@@ -48,16 +58,6 @@ The React dashboard provides an overview, live map, fleet inventory, node compar
 - Leaflet maps with node placement, gateway routes, and a 3D pole inspection view.
 - Live alerts, the fire SOS dialog, and a browser-generated siren using the Web Audio API.
 - An optional assistant that uses Amazon Bedrock when configured and falls back to deterministic rule-based answers when it is not.
-
-### Screenshots
-
-Captured from the isolated browser walkthrough using test-only sensor boards.
-
-| Dashboard | Fire SOS | Fleet |
-| :--- | :--- | :--- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Fire SOS](docs/screenshots/fire-sos.png) | ![Fleet](docs/screenshots/fleet.png) |
-
-Other views: [Site Setup](docs/screenshots/site-setup.png), [Live Map](docs/screenshots/map.png), [3D Inspection](docs/screenshots/inspection-3d.png), [Comparison](docs/screenshots/compare.png), [History](docs/screenshots/history.png), [Reports](docs/screenshots/reports.png), [Alerts](docs/screenshots/alerts.png), [Settings](docs/screenshots/settings.png), [Pole Down](docs/screenshots/pole-down.png).
 
 ## Architecture
 
