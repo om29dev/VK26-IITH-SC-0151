@@ -1,6 +1,12 @@
 # NIRIKSHA - Distributed IoT Environmental and Hazard Monitoring Network
 
-ESP32 mesh telemetry | MQTT and Serial ingestion | Python FastAPI | React dashboard | PostgreSQL | Amazon Bedrock
+![ESP32](https://img.shields.io/badge/ESP32-Mesh%20Telemetry-E7352C?logo=espressif&logoColor=white)
+![MQTT](https://img.shields.io/badge/MQTT-Messaging-660066?logo=eclipse-mosquitto&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Amazon Bedrock](https://img.shields.io/badge/Amazon%20Bedrock-232F3E?logo=amazonaws&logoColor=white)
 
 NIRIKSHA is a locally hosted monitoring and early-warning platform for utility poles and other field assets. ESP32 nodes send sensor readings through a 2.4 GHz mesh to a gateway; the backend accepts telemetry from one configured stream at a time (serial or MQTT), applies filtering and hazard analysis, stores the data in PostgreSQL, and streams updates live to the dashboard.
 
